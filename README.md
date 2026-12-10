@@ -14,7 +14,7 @@ Hire.IQ is a full-stack AI technical and behavioral interview simulator built wi
 | Frontend Auth | Clerk (`@clerk/nextjs` `^7.0.7`) |
 | Code Editor & Runner | Monaco Editor (`@monaco-editor/react` `^4.7.0`) + Piston API (`emkc.org`) |
 | Voice Input / Output | Deepgram WebSocket STT (`nova-2`, optional browser session key) + ElevenLabs TTS (`eleven_multilingual_v2`, optional browser session key) / Browser `speechSynthesis` fallback |
-| Backend | Node.js (>=18), Express `^5.2.1`, `express-rate-limit` `^8.7.5`, `cors` `^2.8.6` |
+| Backend | Node.js (`26.x`), Express `^5.2.1`, `express-rate-limit` `^8.7.5`, `cors` `^2.8.6` |
 | Backend Auth | Clerk (`@clerk/express` `^2.1.106`) |
 | LLM Engine | Groq (`groq-sdk` `^1.6.0`, default model `openai/gpt-oss-20b`, configurable via `GROQ_MODEL`) |
 | Database | MongoDB via Mongoose `^9.3.3` |

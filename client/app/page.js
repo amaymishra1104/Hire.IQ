@@ -131,7 +131,7 @@ const FEATURES = [
   { icon: Brain, title: "Adaptive Difficulty Engine", desc: "Questions calibrate in real-time based on your answers." },
   { icon: Target, title: "60+ Company Styles", desc: "Practice styled for Google, Netflix, Amazon, or any custom target." },
   { icon: Mic, title: "Voice & Live STT", desc: "Speak with real-time Deepgram transcription or type your answers." },
-  { icon: Zap, title: "Instant Neural Feedback", desc: "Scored debriefs with complexity analysis and ideal answer breakdowns." },
+  { icon: Zap, title: "Instant Feedback", desc: "Rubric-based 0–10 debriefs with complexity analysis and ideal answer breakdowns." },
 ];
 
 function LandingHero({ onStart }) {

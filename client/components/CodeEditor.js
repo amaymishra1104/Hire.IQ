@@ -87,19 +87,14 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", backgroundColor: "#0f0e0d", borderRadius: 12, border: "1px solid #252320", overflow: "hidden" }}>
+    <div className="sheet-panel-dark" style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
 
       {/* ── Top bar ──────────────────────────────────────────────────── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", backgroundColor: "#181715", borderBottom: "1px solid #252320", gap: 10, flexShrink: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", backgroundColor: "var(--ink-panel-elevated)", borderBottom: "1px solid rgba(255,255,255,0.08)", gap: 10, flexShrink: 0 }}>
         {/* Title */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ display: "flex", gap: 6 }}>
-            <div style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: "#c64545" }} />
-            <div style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: "#e8a55a" }} />
-            <div style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: "#5db872" }} />
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 600, color: "#a09d96", fontFamily: "var(--font-jetbrains), monospace", letterSpacing: "0.08em", marginLeft: 6 }}>
-            CODE_WORKSPACE
+          <span className="font-code" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-panel-muted)" }}>
+            Code workspace
           </span>
         </div>
 
@@ -107,20 +102,24 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
           {/* Language picker */}
           <div style={{ position: "relative" }}>
             <button
+              type="button"
               onClick={() => setLangOpen(p => !p)}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 10px", backgroundColor: "#252320", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, color: "#faf9f5", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-jetbrains), monospace" }}
+              className="font-code"
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", minHeight: 36, backgroundColor: "var(--ink-panel)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "var(--radius-sm)", color: "var(--ink-panel-text)", fontSize: 12, cursor: "pointer" }}
             >
-              <Code2 size={12} color="#cc785c" />
+              <Code2 size={13} color="var(--ink-panel-text)" />
               {currentLang.label}
-              <ChevronDown size={11} color="#a09d96" />
+              <ChevronDown size={12} color="var(--ink-panel-muted)" />
             </button>
             {langOpen && (
-              <div style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, backgroundColor: "#1f1e1b", border: "1px solid #252320", borderRadius: 8, zIndex: 100, minWidth: 140, boxShadow: "0 8px 24px rgba(0,0,0,0.5)", overflow: "hidden" }}>
+              <div style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, backgroundColor: "var(--ink-panel-elevated)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "var(--radius-sm)", zIndex: 100, minWidth: 140, boxShadow: "0 8px 24px rgba(0,0,0,0.45)", overflow: "hidden" }}>
                 {LANGUAGES.map(l => (
                   <button
                     key={l.id}
+                    type="button"
                     onClick={() => handleLangSelect(l)}
-                    style={{ display: "block", width: "100%", padding: "8px 14px", textAlign: "left", background: language === l.id ? "#252320" : "transparent", color: language === l.id ? "#cc785c" : "#faf9f5", fontSize: 12, border: "none", cursor: "pointer", fontFamily: "var(--font-jetbrains), monospace" }}
+                    className="font-code"
+                    style={{ display: "block", width: "100%", padding: "8px 14px", textAlign: "left", background: language === l.id ? "var(--ink-panel)" : "transparent", color: language === l.id ? "#FFFFFF" : "var(--ink-panel-muted)", fontSize: 12, border: "none", cursor: "pointer" }}
                   >
                     {l.label}
                   </button>
@@ -131,12 +130,14 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
 
           {/* Run button */}
           <button
+            type="button"
             onClick={handleRun}
             disabled={running}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 14px", backgroundColor: running ? "#252320" : "#cc785c", border: "none", borderRadius: 6, color: running ? "#a09d96" : "#ffffff", fontSize: 12, fontWeight: 600, cursor: running ? "not-allowed" : "pointer", transition: "background 0.2s" }}
+            className="btn-primary"
+            style={{ minHeight: 36, padding: "6px 14px", fontSize: 12 }}
           >
             {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-            {running ? "Running..." : "Run Code"}
+            {running ? "Running..." : "Run code"}
           </button>
         </div>
       </div>
@@ -156,8 +157,7 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
             scrollBeyondLastLine: false,
             automaticLayout: true,
             padding: { top: 14, bottom: 14 },
-            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-            fontLigatures: true,
+            fontFamily: "var(--font-code)",
             tabSize: 2,
             renderLineHighlight: "line",
             smoothScrolling: true,
@@ -169,24 +169,23 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
 
       {/* ── Output Panel ──────────────────────────────────────────────── */}
       {output !== null && (
-        <div style={{ borderTop: "1px solid #252320", backgroundColor: "#0f0e0d", flexShrink: 0, maxHeight: 200 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", backgroundColor: "#181715", borderBottom: "1px solid #252320" }}>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", backgroundColor: "var(--ink-panel)", flexShrink: 0, maxHeight: 200 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 14px", backgroundColor: "var(--ink-panel-elevated)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Terminal size={12} color={outputError ? "#c64545" : "#5db872"} />
-              <span style={{ fontSize: 11, fontWeight: 600, color: outputError ? "#c64545" : "#5db872", fontFamily: "var(--font-jetbrains), monospace", letterSpacing: "0.06em" }}>
-                {outputError ? "RUNTIME ERROR" : "OUTPUT"}
+              <Terminal size={12} color={outputError ? "var(--mark-red)" : "var(--success)"} />
+              <span className="font-code" style={{ fontSize: 11, fontWeight: 600, color: outputError ? "#FCA5A5" : "#86EFAC" }}>
+                {outputError ? "Runtime error" : "Output"}
               </span>
             </div>
-            <button onClick={() => setOutput(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#a09d96", padding: 2 }}>
+            <button type="button" onClick={() => setOutput(null)} aria-label="Close output" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-panel-muted)", padding: 4 }}>
               <X size={13} />
             </button>
           </div>
-          <pre style={{
+          <pre className="font-code" style={{
             margin: 0,
             padding: "12px 14px",
             fontSize: 12,
-            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-            color: outputError ? "#f08080" : "#a8d5a2",
+            color: outputError ? "#FCA5A5" : "var(--ink-panel-text)",
             overflowY: "auto",
             maxHeight: 150,
             lineHeight: 1.6,
@@ -200,10 +199,10 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
 
       {/* ── Empty state hint ──────────────────────────────────────────── */}
       {output === null && !running && (
-        <div style={{ padding: "8px 14px", backgroundColor: "#181715", borderTop: "1px solid #252320", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          <Terminal size={11} color="#a09d96" />
-          <span style={{ fontSize: 11, color: "#a09d96", fontFamily: "var(--font-jetbrains), monospace" }}>
-            Press <span style={{ color: "#cc785c" }}>Run Code</span> to execute — powered by Piston (free, no key needed)
+        <div style={{ padding: "8px 14px", backgroundColor: "var(--ink-panel-elevated)", borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          <Terminal size={12} color="var(--ink-panel-muted)" />
+          <span className="font-code" style={{ fontSize: 12, color: "var(--ink-panel-muted)" }}>
+            Press Run code to execute via Piston
           </span>
         </div>
       )}

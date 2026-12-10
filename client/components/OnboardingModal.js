@@ -50,8 +50,7 @@ export default function OnboardingModal() {
           style={{
             position: "fixed",
             inset: 0,
-            backgroundColor: "rgba(20, 20, 19, 0.65)",
-            backdropFilter: "blur(6px)",
+            backgroundColor: "rgba(17, 24, 39, 0.55)",
             zIndex: 8000,
             display: "flex",
             alignItems: "center",
@@ -61,46 +60,48 @@ export default function OnboardingModal() {
           onClick={e => { if (e.target === e.currentTarget) dismiss(); }}
         >
           <motion.div
-            initial={{ scale: 0.94, y: 16 }}
+            initial={{ scale: 0.96, y: 12 }}
             animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.94, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+            exit={{ scale: 0.96, opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="sheet-panel"
             style={{
-              backgroundColor: "#faf9f5",
-              border: "1px solid #e6dfd8",
-              borderRadius: 16,
-              padding: "40px 36px 32px",
+              padding: "36px 32px 28px",
               maxWidth: 460,
               width: "100%",
               position: "relative",
-              boxShadow: "0 24px 60px rgba(20, 20, 19, 0.2)",
+              boxShadow: "0 20px 48px rgba(17, 24, 39, 0.16)",
             }}
           >
             {/* Close button */}
             <button
               onClick={dismiss}
+              aria-label="Close modal"
               style={{
                 position: "absolute",
-                top: 18,
-                right: 18,
+                top: 16,
+                right: 16,
                 background: "none",
                 border: "none",
                 cursor: "pointer",
-                color: "#6c6a64",
-                padding: 4,
+                color: "var(--ink-soft)",
+                padding: 8,
+                minWidth: 44,
+                minHeight: 44,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
               <X size={18} />
             </button>
 
             {/* Progress indicators */}
-            <div style={{ display: "flex", gap: 6, marginBottom: 28 }}>
+            <div style={{ display: "flex", gap: 6, marginBottom: 24 }}>
               {STEPS.map((_, i) => (
-                <motion.div
+                <div
                   key={i}
-                  animate={{ backgroundColor: i <= step ? "#cc785c" : "#e6dfd8" }}
-                  transition={{ duration: 0.3 }}
-                  style={{ height: 3, flex: 1, borderRadius: 99 }}
+                  style={{ height: 3, flex: 1, borderRadius: 2, backgroundColor: i <= step ? "var(--pen-blue)" : "var(--rule)" }}
                 />
               ))}
             </div>
@@ -109,29 +110,30 @@ export default function OnboardingModal() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={step}
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -14 }}
-                transition={{ duration: 0.2 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
               >
                 <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: "#efe9de",
+                  width: 44,
+                  height: 44,
+                  borderRadius: "var(--radius-sm)",
+                  backgroundColor: "var(--paper)",
+                  border: "1px solid var(--rule)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  marginBottom: 20,
+                  marginBottom: 18,
                 }}>
-                  <CurrentIcon size={24} color="#cc785c" />
+                  <CurrentIcon size={22} color="var(--pen-blue)" />
                 </div>
 
-                <h2 className="font-serif-display" style={{ fontSize: 24, color: "#141413", margin: "0 0 12px" }}>
+                <h2 className="font-heading" style={{ fontSize: 22, color: "var(--ink)", margin: "0 0 10px" }}>
                   {STEPS[step].title}
                 </h2>
 
-                <p style={{ fontSize: 14, color: "#3d3d3a", lineHeight: 1.6, margin: 0 }}>
+                <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.6, margin: 0 }}>
                   {STEPS[step].body}
                 </p>
 
@@ -145,7 +147,7 @@ export default function OnboardingModal() {
                       marginTop: 14,
                       fontSize: 13,
                       fontWeight: 500,
-                      color: "#cc785c",
+                      color: "var(--pen-blue)",
                       textDecoration: "underline",
                     }}
                   >
@@ -156,15 +158,18 @@ export default function OnboardingModal() {
             </AnimatePresence>
 
             {/* Modal Footer Controls */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 36 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 32 }}>
               <button
                 onClick={dismiss}
+                className="font-ui"
                 style={{
-                  fontSize: 13,
-                  color: "#6c6a64",
+                  fontSize: 14,
+                  color: "var(--ink-soft)",
                   background: "none",
                   border: "none",
                   cursor: "pointer",
+                  minHeight: 44,
+                  padding: "0 8px",
                 }}
               >
                 Skip

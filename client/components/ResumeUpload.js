@@ -109,12 +109,12 @@ export default function ResumeUpload({ value, onChange }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block" }}>
-          Resume / Profile Context
+        <label htmlFor="resume-context-input" className="field-label" style={{ marginBottom: 0 }}>
+          Resume or profile context
         </label>
         {value && (
-          <span style={{ fontSize: 11, color: "#5db872", display: "flex", alignItems: "center", gap: 4, fontWeight: 500 }}>
-            <CheckCircle2 size={12} /> {value.trim().split(/\s+/).length} words extracted
+          <span className="font-ui" style={{ fontSize: 12, color: "var(--success-ink)", display: "flex", alignItems: "center", gap: 4, fontWeight: 500 }}>
+            <CheckCircle2 size={14} /> {value.trim().split(/\s+/).length} words extracted
           </span>
         )}
       </div>
@@ -126,13 +126,12 @@ export default function ResumeUpload({ value, onChange }) {
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         style={{
-          border: isDragging ? "2px dashed #cc785c" : "1.5px dashed #e6dfd8",
-          backgroundColor: isDragging ? "#efe9de" : "#faf9f5",
-          borderRadius: 10,
+          border: isDragging ? "2px dashed var(--pen-blue)" : "1.5px dashed var(--rule)",
+          backgroundColor: isDragging ? "var(--paper)" : "var(--sheet)",
+          borderRadius: "var(--radius-sm)",
           padding: "16px 20px",
           textAlign: "center",
           cursor: "pointer",
-          transition: "all 0.2s ease",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -144,18 +143,19 @@ export default function ResumeUpload({ value, onChange }) {
           type="file"
           accept=".pdf,.txt,.md,.doc,.docx"
           onChange={handleFileChange}
+          aria-label="Upload resume file"
           style={{ display: "none" }}
         />
 
-        <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "#efe9de", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <Upload size={18} color="#cc785c" />
+        <div style={{ width: 36, height: 36, borderRadius: "var(--radius-sm)", backgroundColor: "var(--paper)", border: "1px solid var(--rule)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Upload size={18} color="var(--pen-blue)" />
         </div>
 
-        <div style={{ textAlign: "left", flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#141413" }}>
-            {fileName ? fileName : "Upload Resume (PDF, TXT, MD)"}
+        <div className="font-ui" style={{ textAlign: "left", flex: 1 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>
+            {fileName ? fileName : "Upload resume (PDF, TXT, MD)"}
           </div>
-          <div style={{ fontSize: 11, color: "#6c6a64" }}>
+          <div style={{ fontSize: 13, color: "var(--ink-soft)" }}>
             {fileName ? "Click to change file or edit text below" : "Drag and drop your file here, or click to browse"}
           </div>
         </div>
@@ -164,7 +164,8 @@ export default function ResumeUpload({ value, onChange }) {
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); handleClear(); }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#6c6a64", padding: 4 }}
+            aria-label="Clear uploaded resume"
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", padding: 8, minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             <X size={16} />
           </button>
@@ -173,12 +174,13 @@ export default function ResumeUpload({ value, onChange }) {
 
       {/* Textarea for previewing / editing extracted context */}
       <textarea
-        className="input-editorial"
+        id="resume-context-input"
+        className="input-field"
         rows={3}
         placeholder="Or paste your projects, tech stack, or resume text directly..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        style={{ resize: "vertical", fontSize: 13 }}
+        style={{ resize: "vertical", fontSize: 14 }}
       />
     </div>
   );

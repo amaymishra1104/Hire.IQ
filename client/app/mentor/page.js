@@ -13,7 +13,6 @@ import { apiGet, apiPost } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import TopNav from "@/components/TopNav";
 import Footer from "@/components/Footer";
-import ShapeGrid from "@/components/ShapeGrid";
 
 export default function MentorPage() {
   const { user, isLoaded, isSignedIn } = useUser();
@@ -133,56 +132,54 @@ export default function MentorPage() {
 };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#faf9f5", color: "#141413" }}>
-      <ShapeGrid />
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "var(--paper)", color: "var(--ink)" }}>
       <TopNav />
 
       <main style={{ flex: 1, position: "relative", zIndex: 10, padding: "40px 24px", maxWidth: 1100, margin: "0 auto", width: "100%" }}>
         {/* Header */}
-        <div style={{ marginBottom: 36 }}>
-          <div className="badge-coral" style={{ marginBottom: 12 }}>
-            AI Career Mentor & Growth Engine
-          </div>
-          <h1 className="font-serif-display" style={{ fontSize: 44, margin: "0 0 10px", color: "#141413" }}>
-            Personalized Engineering Roadmap
+        <div style={{ marginBottom: 32 }}>
+          <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--pen-blue)", marginBottom: 8 }}>
+            Career mentor
+          </p>
+          <h1 className="font-heading" style={{ fontSize: 36, margin: "0 0 10px", color: "var(--ink)" }}>
+            Personalized engineering roadmap
           </h1>
-          <p style={{ fontSize: 16, color: "#6c6a64", maxWidth: 640 }}>
-            AI-generated weakness analysis, 4-week skill building milestones, and portfolio project suggestions based on your practice rounds.
+          <p style={{ fontSize: 16, color: "var(--ink-soft)", maxWidth: 640 }}>
+            Weakness analysis, 4-week skill-building milestones, and portfolio project suggestions based on your practice rounds.
           </p>
         </div>
 
         {/* Target Role & Controls Bar */}
-        <div className="card-cream" style={{ padding: 24, marginBottom: 36, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+        <div className="sheet-panel" style={{ padding: 24, marginBottom: 32, display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
           <div style={{ flex: 1, minWidth: 260 }}>
-            <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block", marginBottom: 6 }}>
-              Target Role
+            <label htmlFor="mentor-target-role" className="field-label">
+              Target role
             </label>
             <input
-              className="input-editorial"
+              id="mentor-target-role"
+              className="input-field"
               value={targetRole}
               onChange={e => setTargetRole(e.target.value)}
               placeholder="e.g. Senior Frontend Engineer"
             />
           </div>
 
-          <div style={{ display: "flex", gap: 12, alignItems: "flex-end", height: "100%" }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             <button
               className="btn-primary"
               onClick={generatePlan}
               disabled={generating}
-              style={{ height: 42, padding: "0 24px" }}
             >
               {generating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-              <span>{generating ? "Synthesizing Roadmap..." : "Generate AI Growth Plan"}</span>
+              <span>{generating ? "Generating roadmap..." : "Generate growth plan"}</span>
             </button>
 
             {roadmap && (
               <button
                 className="btn-secondary"
                 onClick={downloadRoadmap}
-                style={{ height: 42, padding: "0 20px" }}
               >
-                <Download size={15} color="#cc785c" />
+                <Download size={15} color="var(--pen-blue)" />
                 <span>Export PDF</span>
               </button>
             )}
@@ -191,16 +188,16 @@ export default function MentorPage() {
 
         {/* Error Banner */}
         {error && (
-          <div style={{
+          <div className="font-ui" style={{
             display: "flex",
             alignItems: "center",
             gap: 10,
             padding: "12px 16px",
             marginBottom: 24,
-            borderRadius: 10,
-            border: "1px solid rgba(198, 69, 69, 0.35)",
-            backgroundColor: "rgba(198, 69, 69, 0.08)",
-            color: "#c64545",
+            borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--mark-red)",
+            backgroundColor: "var(--sheet)",
+            color: "var(--mark-red)",
             fontSize: 14,
           }}>
             <AlertCircle size={16} style={{ flexShrink: 0 }} />
@@ -210,43 +207,43 @@ export default function MentorPage() {
 
         {/* Content Section */}
         {loading ? (
-          <div style={{ textAlign: "center", padding: 60, color: "#6c6a64" }}>
-            <Loader2 size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "#cc785c" }} />
+          <div className="font-ui" style={{ textAlign: "center", padding: 60, color: "var(--ink-soft)" }}>
+            <Loader2 size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--pen-blue)" }} />
             <p>Loading mentor profile...</p>
           </div>
         ) : !roadmap ? (
-          <div className="card-cream" style={{ padding: 48, textAlign: "center" }}>
-            <BrainCircuit size={40} color="#cc785c" style={{ margin: "0 auto 16px" }} />
-            <h3 className="font-serif-display" style={{ fontSize: 24, margin: "0 0 8px" }}>No Roadmap Generated Yet</h3>
-            <p style={{ fontSize: 14, color: "#6c6a64", maxWidth: 480, margin: "0 auto 24px" }}>
-              Complete an interview practice session or click <strong>Generate AI Growth Plan</strong> above to analyze your performance and receive a custom 4-week study plan.
+          <div className="sheet-panel" style={{ padding: 48, textAlign: "center" }}>
+            <BrainCircuit size={36} color="var(--pen-blue)" style={{ margin: "0 auto 16px" }} />
+            <h3 className="font-heading" style={{ fontSize: 22, margin: "0 0 8px" }}>No roadmap generated yet</h3>
+            <p style={{ fontSize: 15, color: "var(--ink-soft)", maxWidth: 480, margin: "0 auto 24px" }}>
+              Complete an interview practice session or click <strong>Generate growth plan</strong> above to analyze your performance and receive a 4-week study plan.
             </p>
             <button className="btn-primary" onClick={generatePlan} disabled={generating}>
-              {generating ? "Generating..." : "Generate Roadmap Now"}
+              {generating ? "Generating..." : "Generate roadmap now"}
             </button>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
             {/* Weakness Analysis & Priorities */}
             {roadmap.weakness_analysis && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-                <div className="card-cream" style={{ padding: 28 }}>
-                  <h3 className="font-serif-display" style={{ fontSize: 22, margin: "0 0 12px", color: "#141413" }}>
-                    Weakness & Gap Analysis
+                <div className="sheet-panel" style={{ padding: 24 }}>
+                  <h3 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--ink)" }}>
+                    Weakness &amp; gap analysis
                   </h3>
-                  <p style={{ fontSize: 14, color: "#3d3d3a", lineHeight: 1.6, margin: "0 0 16px" }}>
+                  <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.6, margin: 0 }}>
                     {roadmap.weakness_analysis.summary}
                   </p>
                 </div>
 
-                <div className="card-cream" style={{ padding: 28 }}>
-                  <h3 className="font-serif-display" style={{ fontSize: 22, margin: "0 0 12px", color: "#cc785c" }}>
-                    Priority Focus Areas
+                <div className="sheet-panel" style={{ padding: 24 }}>
+                  <h3 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--mark-red)" }}>
+                    Priority focus areas
                   </h3>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {(roadmap.weakness_analysis.priority_areas || []).map((area, i) => (
-                      <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#141413" }}>
-                        <CheckCircle2 size={16} color="#cc785c" />
+                      <div key={i} className="font-ui" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--ink)" }}>
+                        <CheckCircle2 size={16} color="var(--pen-blue)" />
                         <span>{area}</span>
                       </div>
                     ))}
@@ -258,30 +255,30 @@ export default function MentorPage() {
             {/* 4-Week Timeline */}
             {(roadmap.learning_roadmap || []).length > 0 && (
               <div>
-                <h2 className="font-serif-display" style={{ fontSize: 30, margin: "0 0 20px" }}>
-                  4-Week Skill Acceleration Roadmap
+                <h2 className="font-heading" style={{ fontSize: 24, margin: "0 0 16px" }}>
+                  4-week skill roadmap
                 </h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 20 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
                   {(roadmap.learning_roadmap || []).map((w, idx) => (
-                    <div key={idx} className="card-cream" style={{ padding: 24 }}>
-                      <div className="badge-coral" style={{ marginBottom: 12, fontSize: 10 }}>
+                    <div key={idx} className="sheet-panel" style={{ padding: 20 }}>
+                      <div className="font-code" style={{ marginBottom: 8, fontSize: 12, fontWeight: 600, color: "var(--pen-blue)" }}>
                         Week {w.week}
                       </div>
-                      <h4 className="font-serif-display" style={{ fontSize: 18, margin: "0 0 12px", color: "#141413" }}>
+                      <h4 className="font-heading" style={{ fontSize: 17, margin: "0 0 12px", color: "var(--ink)" }}>
                         {w.focus}
                       </h4>
 
                       <div style={{ marginBottom: 12 }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: "#6c6a64", marginBottom: 4 }}>Topics</div>
+                        <div className="font-ui" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 4 }}>Topics</div>
                         {(w.topics || []).map((t, i) => (
-                          <div key={i} style={{ fontSize: 13, color: "#3d3d3a", marginBottom: 2 }}>• {t}</div>
+                          <div key={i} style={{ fontSize: 14, color: "var(--ink)", marginBottom: 2 }}>• {t}</div>
                         ))}
                       </div>
 
                       <div>
-                        <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase", color: "#6c6a64", marginBottom: 4 }}>Milestone Goals</div>
+                        <div className="font-ui" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 4 }}>Milestone goals</div>
                         {(w.goals || []).map((g, i) => (
-                          <div key={i} style={{ fontSize: 12, color: "#5db872", marginBottom: 2 }}>✓ {g}</div>
+                          <div key={i} style={{ fontSize: 14, color: "var(--success-ink)", marginBottom: 2 }}>✓ {g}</div>
                         ))}
                       </div>
                     </div>
@@ -290,25 +287,25 @@ export default function MentorPage() {
               </div>
             )}
 
-            {/* Recommended Projects (Dark Navy Cards) */}
+            {/* Recommended Projects */}
             {(roadmap.recommended_projects || []).length > 0 && (
               <div>
-                <h2 className="font-serif-display" style={{ fontSize: 30, margin: "0 0 20px" }}>
-                  Recommended Portfolio Projects
+                <h2 className="font-heading" style={{ fontSize: 24, margin: "0 0 16px" }}>
+                  Recommended portfolio projects
                 </h2>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
                   {(roadmap.recommended_projects || []).map((p, idx) => (
-                    <div key={idx} className="card-dark" style={{ padding: 28 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                        <span style={{ fontFamily: "var(--font-jetbrains), monospace", fontSize: 12, color: "#cc785c", textTransform: "uppercase" }}>
+                    <div key={idx} className="sheet-panel" style={{ padding: 24 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                        <span className="font-code" style={{ fontSize: 12, color: "var(--pen-blue)" }}>
                           {p.difficulty || "Medium"} · ~{p.estimated_weeks || 2} weeks
                         </span>
-                        <FolderGit2 size={18} color="#faf9f5" />
+                        <FolderGit2 size={18} color="var(--ink-soft)" />
                       </div>
-                      <h3 className="font-serif-display" style={{ fontSize: 22, margin: "0 0 10px", color: "#faf9f5" }}>
+                      <h3 className="font-heading" style={{ fontSize: 19, margin: "0 0 8px", color: "var(--ink)" }}>
                         {p.title}
                       </h3>
-                      <p style={{ fontSize: 14, color: "#a09d96", lineHeight: 1.55, margin: 0 }}>
+                      <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.55, margin: 0 }}>
                         {p.description}
                       </p>
                     </div>

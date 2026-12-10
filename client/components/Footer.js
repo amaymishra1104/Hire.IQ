@@ -6,89 +6,61 @@ import { RadialSpikeMark } from "./TopNav";
 export default function Footer() {
   return (
     <footer style={{
-      backgroundColor: "#181715",
-      color: "#a09d96",
-      padding: "64px 24px 48px",
-      borderTop: "1px solid #252320",
+      backgroundColor: "var(--sheet)",
+      color: "var(--ink-soft)",
+      padding: "48px 24px 36px",
+      borderTop: "1px solid var(--rule)",
     }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 40, marginBottom: 48 }}>
-          {/* Brand Column */}
+      <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 36, marginBottom: 36 }}>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <RadialSpikeMark size={20} color="#faf9f5" />
-              <span style={{
-                fontFamily: "var(--font-cormorant), Garamond, serif",
-                fontSize: 22,
-                fontWeight: 600,
-                color: "#faf9f5",
-                letterSpacing: "-0.02em",
-              }}>
-                Hire.<span style={{ color: "#cc785c" }}>IQ</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <RadialSpikeMark size={18} color="var(--ink)" />
+              <span className="font-heading" style={{ fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>
+                Hire.<span style={{ color: "var(--pen-blue)" }}>IQ</span>
               </span>
             </div>
-            <p style={{ fontSize: 14, lineHeight: 1.6, color: "#a09d96", maxWidth: 280 }}>
-              The warmest, most realistic adaptive AI technical & behavioral interview platform.
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-soft)", maxWidth: 280 }}>
+              Interview practice with rubric-based scoring and marked feedback.
             </p>
           </div>
 
-          {/* Column 1: Platform */}
           <div>
-            <h4 style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#faf9f5", marginBottom: 16 }}>
+            <h4 className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", marginBottom: 12 }}>
               Platform
             </h4>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
-              <li><Link href="/" style={{ color: "#a09d96", textDecoration: "none" }}>Interview Simulator</Link></li>
-              <li><Link href="/mentor" style={{ color: "#a09d96", textDecoration: "none" }}>AI Career Mentor</Link></li>
-              <li><Link href="/profile" style={{ color: "#a09d96", textDecoration: "none" }}>Candidate Profile</Link></li>
+            <ul className="font-ui" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+              <li><Link href="/" style={{ color: "var(--ink-soft)", textDecoration: "none" }}>Practice</Link></li>
+              <li><Link href="/mentor" style={{ color: "var(--ink-soft)", textDecoration: "none" }}>Mentor</Link></li>
+              <li><Link href="/profile" style={{ color: "var(--ink-soft)", textDecoration: "none" }}>Profile</Link></li>
             </ul>
           </div>
 
-          {/* Column 2: Supported Practice */}
           <div>
-            <h4 style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#faf9f5", marginBottom: 16 }}>
+            <h4 className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", marginBottom: 12 }}>
               Interviews
             </h4>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
-              <li>Technical Deep-Dive</li>
-              <li>HR & STAR Culture Round</li>
-              <li>System Design & Architecture</li>
-              <li>Live Coding & Algorithms</li>
-            </ul>
-          </div>
-
-          {/* Column 3: Design & Engine */}
-          <div>
-            <h4 style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", color: "#faf9f5", marginBottom: 16 }}>
-              Architecture
-            </h4>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
-              <li>Editorial Warm Canvas UI</li>
-              <li>Groq AI Engine</li>
-              <li>Monaco Code Workspace</li>
-              <li>Deepgram Voice Transcription</li>
+            <ul className="font-ui" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+              <li>Technical</li>
+              <li>HR &amp; Culture</li>
+              <li>System Design</li>
+              <li>Coding Round</li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div style={{
-          paddingTop: 32,
-          borderTop: "1px solid #252320",
+        <div className="font-ui" style={{
+          paddingTop: 24,
+          borderTop: "1px solid var(--rule)",
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "space-between",
           alignItems: "center",
           gap: 16,
           fontSize: 13,
-          color: "#8e8b82",
+          color: "var(--ink-soft)",
         }}>
-          <div>© {new Date().getFullYear()} Hire.IQ. Editorial Design System following Anthropic Claude specifications.</div>
-          <div style={{ display: "flex", gap: 20 }}>
-            <span>Privacy</span>
-            <span>Terms</span>
-            <span>Security</span>
-          </div>
+          <div>© {new Date().getFullYear()} Hire.IQ</div>
         </div>
       </div>
     </footer>

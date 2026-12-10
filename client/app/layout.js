@@ -1,23 +1,34 @@
-import { Inter, Cormorant_Garamond, JetBrains_Mono } from "next/font/google";
+import { Schibsted_Grotesk, Source_Serif_4, Caveat, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import ToastContainer from "@/components/Toast";
 import OnboardingModal from "@/components/OnboardingModal";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const cormorant = Cormorant_Garamond({
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
+  variable: "--font-heading",
 });
-const jetbrains = JetBrains_Mono({
+
+const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  variable: "--font-body",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  variable: "--font-hand",
+});
+
+const ibmMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
 });
 
 export const metadata = {
-  title: "Hire.IQ — AI Technical & Behavioral Interview Co-pilot",
-  description: "Editorial voice-activated multi-agent interview simulator and career growth engine.",
+  title: "Hire.IQ — Interview Practice & Marked Answer Debriefs",
+  description:
+    "Practice technical and behavioral interviews with rubric-based 0-10 scoring, code workspace, and voice support.",
 };
 
 export default function RootLayout({ children }) {
@@ -25,10 +36,9 @@ export default function RootLayout({ children }) {
     <ClerkProvider>
       <html
         lang="en"
-        className={`${inter.variable} ${cormorant.variable} ${jetbrains.variable} h-full antialiased`}
-        style={{ backgroundColor: "#faf9f5" }}
+        className={`${schibsted.variable} ${sourceSerif.variable} ${caveat.variable} ${ibmMono.variable} h-full antialiased`}
       >
-        <body className="min-h-full flex flex-col" style={{ backgroundColor: "#faf9f5", color: "#141413" }}>
+        <body className="min-h-full flex flex-col">
           {children}
           <ToastContainer />
           <OnboardingModal />

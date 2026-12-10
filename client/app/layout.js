@@ -31,9 +31,23 @@ export const metadata = {
     "Practice technical and behavioral interviews with rubric-based 0-10 scoring, code workspace, and voice support.",
 };
 
+const clerkAppearance = {
+  variables: {
+    colorPrimary: "#1F4FD8",
+    colorText: "#111827",
+    colorTextSecondary: "#4B5563",
+    colorBackground: "#FFFFFF",
+    colorInputBackground: "#FFFFFF",
+    colorInputText: "#111827",
+    fontFamily: "var(--font-body), Georgia, serif",
+    fontFamilyButtons: "var(--font-heading), -apple-system, BlinkMacSystemFont, sans-serif",
+    borderRadius: "4px",
+  },
+};
+
 export default function RootLayout({ children }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider appearance={clerkAppearance}>
       <html
         lang="en"
         className={`${schibsted.variable} ${sourceSerif.variable} ${caveat.variable} ${ibmMono.variable} h-full antialiased`}

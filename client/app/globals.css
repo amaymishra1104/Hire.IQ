@@ -321,6 +321,24 @@ h4 {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.profile-row-grid {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 96px 84px auto;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .profile-table-header {
+    display: none !important;
+  }
+
+  .profile-row-grid {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+}
+
 @media (max-width: 900px) {
   .hero-grid {
     grid-template-columns: 1fr;

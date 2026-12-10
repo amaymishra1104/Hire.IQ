@@ -138,14 +138,11 @@ export default function MentorPage() {
       <main style={{ flex: 1, position: "relative", zIndex: 10, padding: "40px 24px", maxWidth: 1100, margin: "0 auto", width: "100%" }}>
         {/* Header */}
         <div style={{ marginBottom: 32 }}>
-          <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--pen-blue)", marginBottom: 8 }}>
-            Career mentor
-          </p>
-          <h1 className="font-heading" style={{ fontSize: 36, margin: "0 0 10px", color: "var(--ink)" }}>
-            Personalized engineering roadmap
+          <h1 className="font-heading" style={{ fontSize: 34, margin: "0 0 8px", color: "var(--ink)" }}>
+            Career mentor &amp; roadmap
           </h1>
-          <p style={{ fontSize: 16, color: "var(--ink-soft)", maxWidth: 640 }}>
-            Weakness analysis, 4-week skill-building milestones, and portfolio project suggestions based on your practice rounds.
+          <p style={{ fontSize: 16, color: "var(--ink-soft)", maxWidth: 640, margin: 0 }}>
+            Weakness analysis, 4-week study milestones, and project ideas generated from your marked sessions.
           </p>
         </div>
 
@@ -206,7 +203,18 @@ export default function MentorPage() {
         )}
 
         {/* Content Section */}
-        {loading ? (
+        {!isLoaded ? (
+          <div className="font-ui" style={{ textAlign: "center", padding: 60, color: "var(--ink-soft)" }}>
+            Checking sign-in status...
+          </div>
+        ) : !userId ? (
+          <div className="sheet-panel" style={{ padding: 48, textAlign: "center" }}>
+            <h2 className="font-heading" style={{ fontSize: 22, margin: "0 0 8px" }}>Sign in to view your mentor roadmap</h2>
+            <p style={{ fontSize: 15, color: "var(--ink-soft)", margin: 0 }}>
+              Roadmaps are generated from your completed practice sessions.
+            </p>
+          </div>
+        ) : loading ? (
           <div className="font-ui" style={{ textAlign: "center", padding: 60, color: "var(--ink-soft)" }}>
             <Loader2 size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--pen-blue)" }} />
             <p>Loading mentor profile...</p>
@@ -214,7 +222,7 @@ export default function MentorPage() {
         ) : !roadmap ? (
           <div className="sheet-panel" style={{ padding: 48, textAlign: "center" }}>
             <BrainCircuit size={36} color="var(--pen-blue)" style={{ margin: "0 auto 16px" }} />
-            <h3 className="font-heading" style={{ fontSize: 22, margin: "0 0 8px" }}>No roadmap generated yet</h3>
+            <h2 className="font-heading" style={{ fontSize: 22, margin: "0 0 8px" }}>No roadmap generated yet</h2>
             <p style={{ fontSize: 15, color: "var(--ink-soft)", maxWidth: 480, margin: "0 auto 24px" }}>
               Complete an interview practice session or click <strong>Generate growth plan</strong> above to analyze your performance and receive a 4-week study plan.
             </p>
@@ -226,20 +234,20 @@ export default function MentorPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
             {/* Weakness Analysis & Priorities */}
             {roadmap.weakness_analysis && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+              <div className="two-col-grid">
                 <div className="sheet-panel" style={{ padding: 24 }}>
-                  <h3 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--ink)" }}>
+                  <h2 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--ink)" }}>
                     Weakness &amp; gap analysis
-                  </h3>
+                  </h2>
                   <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.6, margin: 0 }}>
                     {roadmap.weakness_analysis.summary}
                   </p>
                 </div>
 
                 <div className="sheet-panel" style={{ padding: 24 }}>
-                  <h3 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--mark-red)" }}>
+                  <h2 className="font-heading" style={{ fontSize: 20, margin: "0 0 12px", color: "var(--mark-red)" }}>
                     Priority focus areas
-                  </h3>
+                  </h2>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {(roadmap.weakness_analysis.priority_areas || []).map((area, i) => (
                       <div key={i} className="font-ui" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "var(--ink)" }}>
@@ -264,9 +272,9 @@ export default function MentorPage() {
                       <div className="font-code" style={{ marginBottom: 8, fontSize: 12, fontWeight: 600, color: "var(--pen-blue)" }}>
                         Week {w.week}
                       </div>
-                      <h4 className="font-heading" style={{ fontSize: 17, margin: "0 0 12px", color: "var(--ink)" }}>
+                      <h3 className="font-heading" style={{ fontSize: 17, margin: "0 0 12px", color: "var(--ink)" }}>
                         {w.focus}
-                      </h4>
+                      </h3>
 
                       <div style={{ marginBottom: 12 }}>
                         <div className="font-ui" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", marginBottom: 4 }}>Topics</div>
@@ -293,7 +301,7 @@ export default function MentorPage() {
                 <h2 className="font-heading" style={{ fontSize: 24, margin: "0 0 16px" }}>
                   Recommended portfolio projects
                 </h2>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+                <div className="two-col-grid">
                   {(roadmap.recommended_projects || []).map((p, idx) => (
                     <div key={idx} className="sheet-panel" style={{ padding: 24 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>

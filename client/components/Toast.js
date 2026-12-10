@@ -59,7 +59,7 @@ export default function ToastContainer() {
             type="button"
             onClick={() => dismiss(t.id)}
             aria-label="Dismiss notification"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", padding: 4, flexShrink: 0, minWidth: 28, minHeight: 28 }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", padding: 8, flexShrink: 0, minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
           >
             <X size={14} />
           </button>

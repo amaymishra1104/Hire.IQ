@@ -23,17 +23,20 @@ export default function TopNav() {
       top: 0,
       zIndex: 50,
     }}>
-      <div style={{
-        maxWidth: 1120,
-        margin: "0 auto",
-        padding: "10px 20px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        flexWrap: "wrap",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+      <div
+        className="nav-container"
+        style={{
+          maxWidth: 1120,
+          margin: "0 auto",
+          padding: "10px 20px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <div className="nav-brand-group" style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
           <Link
             href="/"
             className="font-heading"
@@ -59,7 +62,7 @@ export default function TopNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="font-ui"
+                  className="font-ui nav-link-item"
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -86,7 +89,7 @@ export default function TopNav() {
               <UserButton afterSignOutUrl="/" />
             ) : (
               <SignInButton mode="modal">
-                <button type="button" className="btn-primary" style={{ padding: "8px 16px" }}>
+                <button type="button" className="btn-primary nav-signin-btn" style={{ padding: "8px 16px" }}>
                   Sign in
                 </button>
               </SignInButton>

@@ -364,3 +364,28 @@ h4 {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 480px) {
+  .company-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .nav-container {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  .nav-brand-group {
+    gap: 8px !important;
+  }
+
+  .nav-link-item {
+    padding: 8px 7px !important;
+    font-size: 13px !important;
+  }
+
+  .nav-signin-btn {
+    padding: 8px 11px !important;
+    font-size: 13px !important;
+  }
+}

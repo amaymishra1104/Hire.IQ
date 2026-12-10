@@ -154,6 +154,12 @@ cd client && npm run lint && npm run build
 
 ---
 
+## Screenshots
+
+Application screenshots belong in [docs/screenshots/](docs/screenshots/README.md). No screenshot image files are currently checked into `docs/screenshots/`.
+
+---
+
 ## License
 
 [MIT](LICENSE)

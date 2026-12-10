@@ -105,7 +105,7 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
               type="button"
               onClick={() => setLangOpen(p => !p)}
               className="font-code"
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", minHeight: 36, backgroundColor: "var(--ink-panel)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "var(--radius-sm)", color: "var(--ink-panel-text)", fontSize: 12, cursor: "pointer" }}
+              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", minHeight: 44, backgroundColor: "var(--ink-panel)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "var(--radius-sm)", color: "var(--ink-panel-text)", fontSize: 12, cursor: "pointer" }}
             >
               <Code2 size={13} color="var(--ink-panel-text)" />
               {currentLang.label}
@@ -134,7 +134,7 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
             onClick={handleRun}
             disabled={running}
             className="btn-primary"
-            style={{ minHeight: 36, padding: "6px 14px", fontSize: 12 }}
+            style={{ minHeight: 44, padding: "8px 14px", fontSize: 13 }}
           >
             {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
             {running ? "Running..." : "Run code"}
@@ -199,8 +199,8 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
                 {outputError ? "Runtime error" : "Output"}
               </span>
             </div>
-            <button type="button" onClick={() => setOutput(null)} aria-label="Close output" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-panel-muted)", padding: 4 }}>
-              <X size={13} />
+            <button type="button" onClick={() => setOutput(null)} aria-label="Close output" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-panel-muted)", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <X size={14} />
             </button>
           </div>
           <pre className="font-code" style={{

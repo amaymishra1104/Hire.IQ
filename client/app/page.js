@@ -131,7 +131,7 @@ function ChatMessage({ msg }) {
                   type="button"
                   onClick={() => setShowIdeal(p => !p)}
                   className="btn-secondary"
-                  style={{ minHeight: 36, fontSize: 13, padding: "6px 12px" }}
+                  style={{ minHeight: 44, fontSize: 13, padding: "8px 14px" }}
                 >
                   {showIdeal ? "Hide ideal answer" : "Show ideal answer"}
                 </button>
@@ -302,7 +302,7 @@ function LandingHero({ onStart }) {
                   />
                 </svg>
               </span>{" "}
-              <span className="margin-note mark-note-1" style={{ fontSize: 18, marginLeft: 6, display: "inline-block" }}>
+              <span className="margin-note mark-note-1" style={{ fontSize: 18, marginLeft: 8, marginRight: 8, display: "inline-block" }}>
                 ← name the algorithm
               </span>
               {" "}and enforce{" "}
@@ -411,7 +411,7 @@ function LandingHero({ onStart }) {
             <h3 className="font-heading" style={{ fontSize: 17, fontWeight: 600, margin: "0 0 14px" }}>
               What every marked answer includes
             </h3>
-            <ul style={{ paddingLeft: 20, margin: "0 0 14px", fontSize: 15, color: "var(--ink)", lineHeight: 1.65 }}>
+            <ul style={{ listStyleType: "disc", paddingLeft: 20, margin: "0 0 14px", fontSize: 15, color: "var(--ink)", lineHeight: 1.65 }}>
               <li>One-sentence notes on correctness, clarity, and inferred confidence.</li>
               <li>Detected strengths, detected weaknesses, and one specific suggestion to fix.</li>
               <li>A concise ideal answer to compare against your response.</li>
@@ -697,7 +697,7 @@ export default function Page() {
                 <input id="setup-target-role" className="input-field" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Senior Fullstack Engineer" style={{ marginBottom: 12 }} />
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }}>
                   {["Senior Frontend", "Backend Architect", "AI Specialist", "Engineering Lead"].map(r => (
-                    <button key={r} type="button" onClick={() => setRole(r)} className="font-ui" style={{ fontSize: 13, minHeight: 36, padding: "6px 10px", borderRadius: "var(--radius-sm)", border: role === r ? "1px solid var(--pen-blue)" : "1px solid var(--rule)", background: role === r ? "var(--paper)" : "var(--sheet)", color: "var(--ink)", cursor: "pointer" }}>{r}</button>
+                    <button key={r} type="button" onClick={() => setRole(r)} className="font-ui" style={{ fontSize: 13, minHeight: 44, padding: "8px 12px", borderRadius: "var(--radius-sm)", border: role === r ? "1px solid var(--pen-blue)" : "1px solid var(--rule)", background: role === r ? "var(--paper)" : "var(--sheet)", color: "var(--ink)", cursor: "pointer" }}>{r}</button>
                   ))}
                 </div>
                 <label htmlFor="setup-candidate-name" className="field-label" style={{ fontWeight: 500 }}>Your name</label>

@@ -120,7 +120,7 @@ export default function CompanyPicker({ value, onChange }) {
               type="button"
               onClick={clearCustom}
               aria-label="Clear selected company"
-              style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", padding: 4, display: "flex" }}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink-soft)", minWidth: 44, minHeight: 44, padding: 8, display: "flex", alignItems: "center", justifyContent: "center" }}
             >
               <X size={14} />
             </button>
@@ -145,7 +145,7 @@ export default function CompanyPicker({ value, onChange }) {
                   type="button"
                   onClick={() => { onChange(query); setQuery(""); setOpen(false); }}
                   className="btn-primary"
-                  style={{ marginLeft: 10, minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                  style={{ marginLeft: 10, minHeight: 44, padding: "8px 12px", fontSize: 13 }}
                 >
                   Use it
                 </button>

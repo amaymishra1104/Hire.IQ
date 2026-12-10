@@ -1,5 +1,7 @@
 const rateLimit = require("express-rate-limit");
 
+// app.set("trust proxy", 1) is configured in app.js for Render's single reverse
+// proxy so express-rate-limit safely reads client IPs from X-Forwarded-For.
 function createLlmRateLimiter(options = {}) {
   return rateLimit({
     windowMs: options.windowMs || 15 * 60 * 1000,

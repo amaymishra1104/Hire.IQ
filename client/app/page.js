@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   Loader2,
-  Mic, MicOff, Rocket,
-  Volume2, VolumeX, Code2, CheckCircle
+  Mic, MicOff,
+  Volume2, VolumeX, Code2, CheckCircle, Check
 } from "lucide-react";
 import { apiFetchSSE, apiGet, apiPost } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -21,112 +20,132 @@ import dynamic from "next/dynamic";
 
 const CodeEditor = dynamic(() => import("@/components/CodeEditor"), { ssr: false });
 
-// ─── Typewriter ───────────────────────────────────────────────────────────────
-function TypewriterText({ text, delay = 14 }) {
-  const [state, setState] = useState({ text, count: 0 });
-  const count = state.text === text ? state.count : 0;
-  useEffect(() => {
-    let i = 0;
-    const id = setInterval(() => {
-      i++;
-      setState({ text, count: i });
-      if (i >= text.length) clearInterval(id);
-    }, delay);
-    return () => clearInterval(id);
-  }, [text, delay]);
-  return <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, color: "var(--ink)", margin: 0 }}>{text.slice(0, count)}</p>;
+// ─── Circled Red-Pen Score SVG ────────────────────────────────────────────────
+function CircledScore({ score, size = "sm" }) {
+  const isLg = size === "lg";
+  const width = isLg ? 108 : 78;
+  const height = isLg ? 56 : 42;
+  const fontSize = isLg ? 24 : 17;
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width,
+        height,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      <span className="font-code" style={{ fontSize, fontWeight: 700, color: "var(--mark-red)" }}>
+        {score}/10
+      </span>
+      <svg
+        viewBox="0 0 80 44"
+        aria-hidden="true"
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" }}
+      >
+        <path
+          d="M 42 4 C 66 3, 77 14, 74 24 C 71 36, 48 41, 24 39 C 7 37, 3 24, 9 14 C 15 5, 34 3, 50 6"
+          fill="none"
+          stroke="var(--mark-red)"
+          strokeWidth={isLg ? "2" : "2.2"}
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
 }
 
-// ─── Chat Message ─────────────────────────────────────────────────────────────
-function ChatMessage({ msg, isLast, streaming }) {
+// ─── Transcript Message Row ───────────────────────────────────────────────────
+function ChatMessage({ msg }) {
   const [showIdeal, setShowIdeal] = useState(false);
   const ev = msg.evaluation;
   const isAi = msg.role === "ai";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       style={{
-        display: "flex",
-        justifyContent: isAi ? "flex-start" : "flex-end",
-        paddingLeft: msg.isFollowUp ? 24 : 0,
-        marginBottom: 16,
+        padding: "16px 0",
+        borderBottom: "1px solid var(--rule)",
       }}
     >
-      <div className="sheet-panel" style={{
-        maxWidth: "88%",
-        padding: "14px 18px",
-        backgroundColor: isAi ? "var(--sheet)" : "var(--paper)",
-        color: "var(--ink)",
-        fontSize: 15,
-        lineHeight: 1.6,
-      }}>
-        {/* Streaming typewriter only on the very last AI message while streaming */}
-        {isAi && isLast && streaming
-          ? <TypewriterText text={msg.text} />
-          : <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{msg.text}</p>
-        }
+      <div
+        className="font-ui"
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          color: isAi ? "var(--pen-blue)" : "var(--ink-soft)",
+          marginBottom: 6,
+        }}
+      >
+        {isAi ? "Interviewer" : "You"}
+      </div>
 
-        {/* Evaluation box */}
-        {ev && (() => {
-          const isUnavailable = ev.unavailable || typeof ev.score !== "number";
-          const scoreColor = ev.score >= 7 ? "var(--success-ink)" : ev.score >= 5 ? "var(--warning)" : "var(--mark-red)";
-          const barColor = ev.score >= 7 ? "var(--success)" : ev.score >= 5 ? "var(--warning)" : "var(--mark-red)";
-          return (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--rule)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span className="font-ui" style={{ fontSize: 12, color: "var(--ink-soft)", fontWeight: 600 }}>
-                  Evaluation score
+      <p style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.65, color: "var(--ink)", fontSize: 16 }}>
+        {msg.text}
+      </p>
+
+      {/* Evaluation block */}
+      {ev && (() => {
+        const isUnavailable = ev.unavailable || typeof ev.score !== "number";
+        const scoreColor = ev.score >= 7 ? "var(--success-ink)" : ev.score >= 5 ? "var(--warning)" : "var(--mark-red)";
+        const barColor = ev.score >= 7 ? "var(--success)" : ev.score >= 5 ? "var(--warning)" : "var(--mark-red)";
+        return (
+          <div style={{ marginTop: 14, padding: "12px 14px", backgroundColor: "var(--paper)", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span className="font-ui" style={{ fontSize: 13, color: "var(--ink-soft)", fontWeight: 600 }}>
+                Evaluation score
+              </span>
+              {isUnavailable ? (
+                <span className="font-code" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-soft)" }}>
+                  Could not be marked
                 </span>
-                {isUnavailable ? (
-                  <span className="font-code" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)" }}>
-                    Evaluation unavailable
-                  </span>
-                ) : (
-                  <span className="font-code" style={{ fontSize: 16, fontWeight: 700, color: scoreColor }}>
-                    {ev.score}<span style={{ fontSize: 12, opacity: 0.65 }}>/10</span>
-                  </span>
-                )}
-              </div>
-              {!isUnavailable && (
-                <div style={{ width: "100%", height: 4, backgroundColor: "var(--rule)", borderRadius: 2, marginBottom: 10 }}>
-                  <div style={{ width: `${ev.score * 10}%`, height: "100%", backgroundColor: barColor, borderRadius: 2 }} />
-                </div>
-              )}
-              {ev.time_complexity && (
-                <div className="font-code" style={{ display: "flex", gap: 12, marginBottom: 8, fontSize: 12, color: "var(--ink-soft)" }}>
-                  <span>Time: {ev.time_complexity}</span>
-                  <span>Space: {ev.space_complexity}</span>
-                </div>
-              )}
-              {ev.suggestions && (
-                <p style={{ margin: "0 0 10px", fontSize: 14, color: "var(--ink-soft)" }}>
-                  {ev.suggestions}
-                </p>
-              )}
-              {ev.ideal_answer && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShowIdeal(p => !p)}
-                    className="btn-secondary"
-                    style={{ minHeight: 34, fontSize: 12, padding: "4px 10px" }}
-                  >
-                    {showIdeal ? "Hide ideal answer" : "Show ideal answer"}
-                  </button>
-                  {showIdeal && (
-                    <div style={{ marginTop: 10, padding: "12px 14px", backgroundColor: "var(--paper)", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)", fontSize: 14, color: "var(--ink)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
-                      {ev.ideal_answer}
-                    </div>
-                  )}
-                </>
+              ) : (
+                <span className="font-code" style={{ fontSize: 15, fontWeight: 700, color: scoreColor }}>
+                  {ev.score}/10
+                </span>
               )}
             </div>
-          );
-        })()}
-      </div>
-    </motion.div>
+            {!isUnavailable && (
+              <div style={{ width: "100%", height: 4, backgroundColor: "var(--rule)", borderRadius: 2, marginBottom: 10 }}>
+                <div style={{ width: `${ev.score * 10}%`, height: "100%", backgroundColor: barColor, borderRadius: 2 }} />
+              </div>
+            )}
+            {ev.time_complexity && (
+              <div className="font-code" style={{ display: "flex", gap: 12, marginBottom: 8, fontSize: 12, color: "var(--ink-soft)" }}>
+                <span>Time: {ev.time_complexity}</span>
+                <span>Space: {ev.space_complexity}</span>
+              </div>
+            )}
+            {ev.suggestions && (
+              <p style={{ margin: "0 0 10px", fontSize: 14, color: "var(--ink-soft)" }}>
+                {ev.suggestions}
+              </p>
+            )}
+            {ev.ideal_answer && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowIdeal(p => !p)}
+                  className="btn-secondary"
+                  style={{ minHeight: 36, fontSize: 13, padding: "6px 12px" }}
+                >
+                  {showIdeal ? "Hide ideal answer" : "Show ideal answer"}
+                </button>
+                {showIdeal && (
+                  <div style={{ marginTop: 10, padding: "12px 14px", backgroundColor: "var(--sheet)", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)", fontSize: 14, color: "var(--ink)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                    {ev.ideal_answer}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })()}
+    </div>
   );
 }
 
@@ -667,31 +686,31 @@ export default function Page() {
 
         {/* SETUP */}
         {view === "setup" && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 880, margin: "0 auto" }}>
-            <button className="btn-secondary" onClick={() => setView("hero")} style={{ marginBottom: 16 }}>← Back</button>
-            <h1 className="font-heading" style={{ fontSize: 32, margin: "0 0 8px" }}>Configure your practice round</h1>
-            <p style={{ fontSize: 16, color: "var(--ink-soft)", marginBottom: 28 }}>Select your target role, company, interviewer persona, and round type.</p>
+          <div style={{ maxWidth: 880, margin: "0 auto" }}>
+            <button type="button" className="btn-secondary" onClick={() => setView("hero")} style={{ marginBottom: 16 }}>← Back</button>
+            <h1 className="font-heading" style={{ fontSize: 32, margin: "0 0 8px" }}>Set up your practice round</h1>
+            <p style={{ fontSize: 16, color: "var(--ink-soft)", marginBottom: 28 }}>Select your target role, company, interviewer style, and round type.</p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
+            <div className="two-col-grid" style={{ marginBottom: 24 }}>
               <div className="sheet-panel" style={{ padding: 24 }}>
-                <label className="field-label">Target role</label>
-                <input className="input-field" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Senior Fullstack Engineer" style={{ marginBottom: 12 }} />
+                <label htmlFor="setup-target-role" className="field-label" style={{ fontWeight: 500 }}>Target role</label>
+                <input id="setup-target-role" className="input-field" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Senior Fullstack Engineer" style={{ marginBottom: 12 }} />
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }}>
                   {["Senior Frontend", "Backend Architect", "AI Specialist", "Engineering Lead"].map(r => (
-                    <button key={r} type="button" onClick={() => setRole(r)} className="font-ui" style={{ fontSize: 12, padding: "6px 10px", borderRadius: "var(--radius-sm)", border: role === r ? "1px solid var(--pen-blue)" : "1px solid var(--rule)", background: role === r ? "var(--paper)" : "var(--sheet)", color: "var(--ink)", cursor: "pointer" }}>{r}</button>
+                    <button key={r} type="button" onClick={() => setRole(r)} className="font-ui" style={{ fontSize: 13, minHeight: 36, padding: "6px 10px", borderRadius: "var(--radius-sm)", border: role === r ? "1px solid var(--pen-blue)" : "1px solid var(--rule)", background: role === r ? "var(--paper)" : "var(--sheet)", color: "var(--ink)", cursor: "pointer" }}>{r}</button>
                   ))}
                 </div>
-                <label className="field-label">Your name</label>
-                <input className="input-field" value={candidateName} onChange={e => setCandidateNameInput(e.target.value)} placeholder="Your Name" />
+                <label htmlFor="setup-candidate-name" className="field-label" style={{ fontWeight: 500 }}>Your name</label>
+                <input id="setup-candidate-name" className="input-field" value={candidateName} onChange={e => setCandidateNameInput(e.target.value)} placeholder="Your Name" />
               </div>
               <div className="sheet-panel" style={{ padding: 24 }}>
                 <CompanyPicker value={company} onChange={setCompany} />
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
+            <div className="two-col-grid" style={{ marginBottom: 24 }}>
               <div className="sheet-panel" style={{ padding: 24 }}>
-                <label className="field-label" style={{ marginBottom: 12 }}>Round type</label>
+                <span className="field-label" style={{ fontWeight: 500, marginBottom: 12 }}>Round type</span>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   {["Technical", "HR & Culture", "System Design", "Coding Round"].map(t => (
                     <button key={t} type="button" onClick={() => { setInterviewType(t); if (t === "Coding Round") setShowCodeWorkspace(true); }} className="font-ui" style={{ padding: "10px 12px", minHeight: 44, borderRadius: "var(--radius-sm)", fontSize: 13, fontWeight: 500, cursor: "pointer", backgroundColor: interviewType === t ? "var(--paper)" : "var(--sheet)", border: interviewType === t ? "1.5px solid var(--pen-blue)" : "1px solid var(--rule)", color: interviewType === t ? "var(--ink)" : "var(--ink-soft)", textAlign: "center" }}>{t}</button>
@@ -699,14 +718,14 @@ export default function Page() {
                 </div>
               </div>
               <div className="sheet-panel" style={{ padding: 24 }}>
-                <label className="field-label" style={{ marginBottom: 12 }}>Interviewer style</label>
+                <span className="field-label" style={{ fontWeight: 500, marginBottom: 12 }}>Interviewer style</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {[
                     { name: "Harsh Tech Lead", desc: "Direct, deep probing, zero tolerance for fluff" },
                     { name: "Friendly Microsoft HR", desc: "Warm, behavioral STAR methodology" },
                     { name: "Chaotic Startup Founder", desc: "Fast-paced, practical product trade-offs" },
                   ].map(p => (
-                    <button key={p.name} type="button" onClick={() => setPersona(p.name)} className="font-ui" style={{ padding: "10px 14px", borderRadius: "var(--radius-sm)", fontSize: 13, cursor: "pointer", textAlign: "left", backgroundColor: persona === p.name ? "var(--paper)" : "var(--sheet)", border: persona === p.name ? "1.5px solid var(--pen-blue)" : "1px solid var(--rule)" }}>
+                    <button key={p.name} type="button" onClick={() => setPersona(p.name)} className="font-ui" style={{ padding: "10px 14px", minHeight: 44, borderRadius: "var(--radius-sm)", fontSize: 13, cursor: "pointer", textAlign: "left", backgroundColor: persona === p.name ? "var(--paper)" : "var(--sheet)", border: persona === p.name ? "1.5px solid var(--pen-blue)" : "1px solid var(--rule)" }}>
                       <div style={{ fontWeight: 600, color: "var(--ink)" }}>{p.name}</div>
                       <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{p.desc}</div>
                     </button>
@@ -719,13 +738,13 @@ export default function Page() {
               <ResumeUpload value={candidateResume} onChange={setCandidateResume} />
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 14 }}>
-              <button className="btn-secondary" onClick={() => setView("hero")}>Cancel</button>
-              <button className="btn-primary" onClick={handleStartSession} style={{ padding: "12px 28px", fontSize: 15 }}>
-                <Rocket size={16} /> Begin Interview Session
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 14, flexWrap: "wrap" }}>
+              <button type="button" className="btn-secondary" onClick={() => setView("hero")}>Cancel</button>
+              <button type="button" className="btn-primary" onClick={handleStartSession} style={{ padding: "12px 24px", fontSize: 15 }}>
+                Begin interview session
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
 
         {/* INTERVIEW ROOM */}
@@ -736,7 +755,7 @@ export default function Page() {
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <InterviewerAvatar persona={persona} isSpeaking={isSpeaking} isListening={isListening} size={42} />
                 <div>
-                  <h3 className="font-heading" style={{ fontSize: 18, margin: 0, color: "var(--ink)" }}>{role} · {company}</h3>
+                  <h1 className="font-heading" style={{ fontSize: 18, margin: 0, color: "var(--ink)" }}>{role} · {company}</h1>
                   <span className="font-ui" style={{ fontSize: 13, color: "var(--ink-soft)" }}>{persona} ({interviewType})</span>
                 </div>
               </div>
@@ -744,46 +763,42 @@ export default function Page() {
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => { if (ttsEnabled) cancelSpeech(); setTtsEnabled(p => !p); }} className="btn-secondary" style={{ fontSize: 13 }}>
                   {ttsEnabled ? <Volume2 size={14} color="var(--success)" /> : <VolumeX size={14} color="var(--ink-soft)" />}
-                  <span>{ttsEnabled ? "Voice On" : "Muted"}</span>
+                  <span>{ttsEnabled ? "Voice on" : "Muted"}</span>
                 </button>
                 <button type="button" onClick={() => setShowCodeWorkspace(p => !p)} className="btn-secondary" style={{ fontSize: 13, background: showCodeWorkspace ? "var(--paper)" : "var(--sheet)" }}>
                   <Code2 size={14} color="var(--pen-blue)" />
-                  <span>{showCodeWorkspace ? "Hide Editor" : "Open Code Editor"}</span>
+                  <span>{showCodeWorkspace ? "Hide editor" : "Open code editor"}</span>
                 </button>
-                <span className="font-code" style={{ padding: "8px 12px", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)", backgroundColor: "var(--paper)", fontSize: 13 }}>
+                <span className="font-code" style={{ padding: "10px 12px", minHeight: 44, display: "inline-flex", alignItems: "center", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)", backgroundColor: "var(--paper)", fontSize: 13 }}>
                   Difficulty: <strong style={{ color: "var(--pen-blue)", marginLeft: 4 }}>{difficulty}</strong>
                 </span>
-                <button className="btn-secondary" onClick={handleFinishSession} disabled={loading} style={{ fontSize: 13 }}>
-                  {loading && !streaming ? <Loader2 size={14} className="animate-spin" /> : "Finish & Scorecard"}
+                <button type="button" className="btn-secondary" onClick={handleFinishSession} disabled={loading} style={{ fontSize: 13 }}>
+                  {loading && !streaming ? <Loader2 size={14} className="animate-spin" /> : "Finish & scorecard"}
                 </button>
               </div>
             </div>
 
             {/* Workspace */}
-            <div style={{ display: "grid", gridTemplateColumns: showCodeWorkspace ? "1fr 1fr" : "1fr", gap: 20 }}>
-              {/* Chat panel — FIXED SCROLL: uses ref on container, not scrollIntoView */}
+            <div className={`interview-workspace${showCodeWorkspace ? "" : " single"}`}>
+              {/* Chat panel — simple ruled message rows */}
               <div className="sheet-panel" style={{ display: "flex", flexDirection: "column", height: 620 }}>
                 {/* Scrollable message area */}
                 <div
                   ref={chatContainerRef}
-                  style={{ flex: 1, overflowY: "auto", padding: "20px 20px 0 20px" }}
+                  aria-live="polite"
+                  style={{ flex: 1, overflowY: "auto", padding: "4px 20px 16px" }}
                 >
                   {messages.map((m, idx) => (
-                    <ChatMessage
-                      key={idx}
-                      msg={m}
-                      isLast={idx === messages.length - 1}
-                      streaming={streaming && idx === messages.length - 1 && m.role === "ai"}
-                    />
+                    <ChatMessage key={idx} msg={m} />
                   ))}
                   {loading && messages.length === 0 && (
-                    <div className="font-ui" style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--ink-soft)", padding: 12 }}>
+                    <div className="font-ui" style={{ display: "flex", alignItems: "center", gap: 10, color: "var(--ink-soft)", padding: "16px 0" }}>
                       <Loader2 size={18} color="var(--pen-blue)" className="animate-spin" />
                       <span>Starting your interview session...</span>
                     </div>
                   )}
                   {loading && !streaming && messages.length > 0 && (
-                    <div className="font-ui" style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 8, marginBottom: 16, fontSize: 13, color: "var(--ink-soft)" }}>
+                    <div className="font-ui" style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0", fontSize: 14, color: "var(--ink-soft)" }}>
                       <Loader2 size={14} color="var(--pen-blue)" className="animate-spin" />
                       <span>Marking your answer...</span>
                     </div>
@@ -795,11 +810,15 @@ export default function Page() {
                   {isComplete ? (
                     <div style={{ textAlign: "center", padding: "12px 0" }}>
                       <CheckCircle size={24} color="var(--success)" style={{ margin: "0 auto 8px" }} />
-                      <p className="font-ui" style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>Interview complete — review your results above.</p>
+                      <p className="font-ui" style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>Interview complete — open your scorecard to review all marks.</p>
                     </div>
                   ) : (
                     <>
+                      <label htmlFor="interview-answer-input" className="field-label" style={{ fontWeight: 500 }}>
+                        Your answer
+                      </label>
                       <textarea
+                        id="interview-answer-input"
                         className="input-field"
                         rows={3}
                         placeholder={isListening ? "Listening to your voice..." : "Type your answer (Enter to submit, Shift+Enter for newline)..."}
@@ -809,13 +828,13 @@ export default function Page() {
                         disabled={loading}
                         style={{ marginBottom: 10, resize: "none" }}
                       />
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                         <button type="button" onClick={toggleSTT} className="btn-secondary" style={{ backgroundColor: isListening ? "var(--mark-red)" : "var(--sheet)", color: isListening ? "#FFFFFF" : "var(--ink)" }}>
                           {isListening ? <MicOff size={15} /> : <Mic size={15} color="var(--pen-blue)" />}
-                          <span>{isListening ? "Stop Voice" : "Live STT"}</span>
+                          <span>{isListening ? "Stop voice" : "Live STT"}</span>
                         </button>
-                        <button className="btn-primary" onClick={handleSubmitAnswer} disabled={loading || !userAnswer.trim()}>
-                          {loading ? <Loader2 size={15} className="animate-spin" /> : "Submit Answer"}
+                        <button type="button" className="btn-primary" onClick={handleSubmitAnswer} disabled={loading || !userAnswer.trim()}>
+                          {loading ? <Loader2 size={15} className="animate-spin" /> : "Submit answer"}
                         </button>
                       </div>
                     </>
@@ -839,50 +858,209 @@ export default function Page() {
         )}
 
         {/* SCORECARD */}
-        {view === "scorecard" && scorecardData && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 860, margin: "0 auto" }}>
-            <div className="sheet-panel" style={{ padding: 36, marginBottom: 32 }}>
-              <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--pen-blue)", margin: "0 0 8px" }}>Session debrief</p>
-              <h1 className="font-heading" style={{ fontSize: 32, margin: "0 0 8px" }}>{scorecardData.role} interview debrief</h1>
-              <p className="font-ui" style={{ fontSize: 14, color: "var(--ink-soft)", margin: "0 0 28px" }}>Company: {scorecardData.company} · Persona: {scorecardData.persona}</p>
+        {view === "scorecard" && scorecardData && (() => {
+          const validScores = (scorecardData.history || [])
+            .filter((item) => item.evaluation && !item.evaluation.unavailable && typeof item.evaluation.score === "number")
+            .map((item) => item.evaluation.score);
+          const overallAvg = validScores.length
+            ? Number((validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(1))
+            : null;
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 32 }}>
-                <div style={{ backgroundColor: "var(--paper)", border: "1px solid var(--rule)", padding: 20, borderRadius: "var(--radius-sm)" }}>
-                  <h4 className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--success-ink)", marginBottom: 10 }}>Strengths</h4>
-                  {(scorecardData.globalStrengths || []).map((s, i) => <div key={i} style={{ fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>+ {s}</div>)}
-                </div>
-                <div style={{ backgroundColor: "var(--paper)", border: "1px solid var(--rule)", padding: 20, borderRadius: "var(--radius-sm)" }}>
-                  <h4 className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--mark-red)", marginBottom: 10 }}>Improvements</h4>
-                  {(scorecardData.globalWeaknesses || []).map((w, i) => <div key={i} style={{ fontSize: 14, color: "var(--ink)", marginBottom: 4 }}>— {w}</div>)}
-                </div>
-              </div>
+          return (
+            <div style={{ maxWidth: 880, margin: "0 auto" }}>
+              {/* Scorecard Summary Sheet */}
+              <div className="sheet-panel" style={{ padding: "32px 32px 28px", marginBottom: 24 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 20, flexWrap: "wrap", paddingBottom: 24, marginBottom: 24, borderBottom: "1px solid var(--rule)" }}>
+                  <div>
+                    <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--pen-blue)", margin: "0 0 6px" }}>
+                      Session debrief
+                    </p>
+                    <h1 className="font-heading" style={{ fontSize: 32, margin: "0 0 6px" }}>
+                      {scorecardData.role} interview debrief
+                    </h1>
+                    <p className="font-ui" style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>
+                      {scorecardData.company ? `${scorecardData.company} · ` : ""}
+                      {scorecardData.persona ? `${scorecardData.persona} · ` : ""}
+                      {validScores.length} of {(scorecardData.history || []).length} marked
+                    </p>
+                  </div>
 
-              <h3 className="font-heading" style={{ fontSize: 20, marginBottom: 16 }}>Question and answer breakdown</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 32 }}>
-                {(scorecardData.history || []).map((item, idx) => (
-                  <div key={idx} style={{ backgroundColor: "var(--paper)", border: "1px solid var(--rule)", borderRadius: "var(--radius-md)", padding: 18 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                      <span className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-soft)" }}>Question {idx + 1}</span>
-                      {item.evaluation?.unavailable || typeof item.evaluation?.score !== "number" ? (
-                        <span className="font-code" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-soft)" }}>Could not be marked</span>
-                      ) : (
-                        <span className="font-code" style={{ fontSize: 14, fontWeight: 700, color: "var(--mark-red)" }}>Score: {item.evaluation.score}/10</span>
-                      )}
+                  <div style={{ textAlign: "center" }}>
+                    {overallAvg !== null ? (
+                      <CircledScore score={overallAvg} size="lg" />
+                    ) : (
+                      <span className="font-code" style={{ fontSize: 14, fontWeight: 600, color: "var(--ink-soft)" }}>
+                        Unscored
+                      </span>
+                    )}
+                    <div className="font-ui" style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 4 }}>
+                      Overall average
                     </div>
-                    <p style={{ fontWeight: 600, fontSize: 15, margin: "0 0 8px" }}>{item.question}</p>
-                    <p style={{ fontSize: 14, color: "var(--ink-soft)", margin: "0 0 12px", whiteSpace: "pre-wrap" }}>Your answer: {item.answer}</p>
-                    {item.evaluation?.ideal_answer && (
-                      <div style={{ backgroundColor: "var(--sheet)", border: "1px solid var(--rule)", padding: 12, borderRadius: "var(--radius-sm)", fontSize: 14, color: "var(--ink)" }}>
-                        <strong>Ideal answer:</strong> {item.evaluation.ideal_answer}
-                      </div>
+                  </div>
+                </div>
+
+                {/* Global strengths & margin-style improvements */}
+                <div className="two-col-grid">
+                  <div>
+                    <h2 className="font-ui" style={{ fontSize: 14, fontWeight: 600, color: "var(--success-ink)", margin: "0 0 10px" }}>
+                      What worked
+                    </h2>
+                    {(scorecardData.globalStrengths || []).length === 0 ? (
+                      <p style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>No strengths recorded.</p>
+                    ) : (
+                      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                        {(scorecardData.globalStrengths || []).map((s, i) => (
+                          <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 15, color: "var(--ink)" }}>
+                            <Check size={16} color="var(--success)" style={{ flexShrink: 0, marginTop: 4 }} />
+                            <span>{s}</span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
-                ))}
+
+                  <div>
+                    <h2 className="font-ui" style={{ fontSize: 14, fontWeight: 600, color: "var(--mark-red)", margin: "0 0 10px" }}>
+                      Margin notes to fix
+                    </h2>
+                    {(scorecardData.globalWeaknesses || []).length === 0 ? (
+                      <p style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>No gaps recorded.</p>
+                    ) : (
+                      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                        {(scorecardData.globalWeaknesses || []).map((w, i) => (
+                          <li key={i} className="margin-note" style={{ fontSize: 20 }}>
+                            — {w}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
               </div>
-              <button className="btn-primary" onClick={() => setView("hero")}>Return to Overview</button>
+
+              {/* Marked Question-and-Answer Sheets */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 20, marginBottom: 28 }}>
+                {(scorecardData.history || []).map((item, idx) => {
+                  const ev = item.evaluation;
+                  const isUnavailable = !ev || ev.unavailable || typeof ev.score !== "number";
+                  const strengths = ev?.detected_strengths || [];
+                  const weaknesses = ev?.detected_weaknesses || [];
+
+                  return (
+                    <article key={idx} className="sheet-panel" style={{ padding: "24px 28px" }}>
+                      {/* Top bar: question label + red circled score (or Could not be marked) */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, marginBottom: 12 }}>
+                        <div>
+                          <span className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-soft)" }}>
+                            Question {idx + 1}{item.difficulty ? ` · ${item.difficulty}` : ""}
+                          </span>
+                          <h3 className="font-heading" style={{ fontSize: 19, fontWeight: 600, margin: "4px 0 0", color: "var(--ink)" }}>
+                            {item.question}
+                          </h3>
+                        </div>
+
+                        {isUnavailable ? (
+                          <div style={{ textAlign: "right", flexShrink: 0 }}>
+                            <span className="font-code" style={{ fontSize: 13, fontWeight: 600, color: "var(--mark-red)" }}>
+                              Could not be marked
+                            </span>
+                          </div>
+                        ) : (
+                          <CircledScore score={ev.score} size="sm" />
+                        )}
+                      </div>
+
+                      {/* Candidate answer in paper panel */}
+                      <div style={{ backgroundColor: "var(--paper)", border: "1px solid var(--rule)", borderRadius: "var(--radius-sm)", padding: "14px 16px", marginBottom: 16 }}>
+                        <p className="font-ui" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", margin: "0 0 6px" }}>
+                          Your answer
+                        </p>
+                        <p style={{ fontSize: 15, color: "var(--ink)", margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.65 }}>
+                          {item.answer}
+                        </p>
+                      </div>
+
+                      {isUnavailable ? (
+                        <p className="font-ui" style={{ fontSize: 14, color: "var(--ink-soft)", margin: 0 }}>
+                          Automatic marking failed for this answer and it is excluded from your overall average. Start a new practice round to re-attempt this question.
+                        </p>
+                      ) : (
+                        <>
+                          {/* Strengths vs Margin-note corrections */}
+                          <div className="two-col-grid" style={{ marginBottom: ev.ideal_answer ? 16 : 0 }}>
+                            <div>
+                              <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--success-ink)", margin: "0 0 8px" }}>
+                                Strengths
+                              </p>
+                              {strengths.length > 0 ? (
+                                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                                  {strengths.map((s, sIdx) => (
+                                    <li key={sIdx} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 14, color: "var(--ink)" }}>
+                                      <Check size={15} color="var(--success)" style={{ flexShrink: 0, marginTop: 4 }} />
+                                      <span>{s}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p style={{ fontSize: 14, color: "var(--ink)", margin: 0 }}>
+                                  {ev.correctness}
+                                </p>
+                              )}
+                            </div>
+
+                            <div>
+                              <p className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--mark-red)", margin: "0 0 8px" }}>
+                                Corrections &amp; margin notes
+                              </p>
+                              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                {ev.suggestions && (
+                                  <p className="margin-note" style={{ fontSize: 19, margin: 0 }}>
+                                    {ev.suggestions}
+                                  </p>
+                                )}
+                                {weaknesses.map((w, wIdx) => (
+                                  <p key={wIdx} className="margin-note" style={{ fontSize: 18, margin: 0 }}>
+                                    — {w}
+                                  </p>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Complexity if coding round */}
+                          {(ev.time_complexity || ev.space_complexity) && (
+                            <div className="font-code" style={{ display: "flex", gap: 16, fontSize: 12, color: "var(--ink-soft)", marginBottom: 14 }}>
+                              {ev.time_complexity && <span>Time: {ev.time_complexity}</span>}
+                              {ev.space_complexity && <span>Space: {ev.space_complexity}</span>}
+                            </div>
+                          )}
+
+                          {/* Ideal answer below in a quiet block */}
+                          {ev.ideal_answer && (
+                            <div style={{ backgroundColor: "var(--paper)", borderLeft: "3px solid var(--rule)", padding: "12px 14px", borderRadius: "var(--radius-sm)" }}>
+                              <p className="font-ui" style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-soft)", margin: "0 0 4px" }}>
+                                Ideal answer
+                              </p>
+                              <p style={{ fontSize: 15, color: "var(--ink)", margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
+                                {ev.ideal_answer}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-start", gap: 12 }}>
+                <button type="button" className="btn-primary" onClick={() => setView("hero")}>
+                  Return to overview
+                </button>
+              </div>
             </div>
-          </motion.div>
-        )}
+          );
+        })()}
       </main>
 
       <Footer />

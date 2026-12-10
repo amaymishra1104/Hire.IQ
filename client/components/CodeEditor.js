@@ -147,7 +147,29 @@ export default function CodeEditor({ value, onChange, language, onLanguageChange
         <MonacoEditor
           height="100%"
           language={language}
-          theme="vs-dark"
+          theme="hireiq-ink"
+          beforeMount={(monaco) => {
+            monaco.editor.defineTheme("hireiq-ink", {
+              base: "vs-dark",
+              inherit: true,
+              rules: [
+                { token: "comment", foreground: "8B949E", fontStyle: "italic" },
+                { token: "keyword", foreground: "93C5FD" },
+                { token: "string", foreground: "A7F3D0" },
+                { token: "number", foreground: "FDE68A" },
+              ],
+              colors: {
+                "editor.background": "#161B22",
+                "editor.foreground": "#F3F4F6",
+                "editor.lineHighlightBackground": "#212832",
+                "editorGutter.background": "#161B22",
+                "editorLineNumber.foreground": "#6B7280",
+                "editorLineNumber.activeForeground": "#D1D5DB",
+                "editorCursor.foreground": "#93C5FD",
+                "editor.selectionBackground": "#1F4FD855",
+              },
+            });
+          }}
           value={value}
           onChange={v => onChange(v || "")}
           options={{

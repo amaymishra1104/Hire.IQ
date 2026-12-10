@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
-  Loader2, Zap,
-  Mic, MicOff, Rocket, Target, Brain,
+  Loader2,
+  Mic, MicOff, Rocket,
   Volume2, VolumeX, Code2, CheckCircle
 } from "lucide-react";
 import { apiFetchSSE, apiGet, apiPost } from "@/lib/api";
@@ -131,58 +131,290 @@ function ChatMessage({ msg, isLast, streaming }) {
 }
 
 // ─── Landing Hero ─────────────────────────────────────────────────────────────
-const FEATURES = [
-  { icon: Brain, title: "Adaptive Difficulty Engine", desc: "Questions calibrate in real-time based on your answers." },
-  { icon: Target, title: "60+ Company Styles", desc: "Practice styled for Google, Netflix, Amazon, or any custom target." },
-  { icon: Mic, title: "Voice & Live STT", desc: "Speak with real-time Deepgram transcription or type your answers." },
-  { icon: Zap, title: "Instant Feedback", desc: "Rubric-based 0–10 debriefs with complexity analysis and ideal answer breakdowns." },
+const SESSION_STEPS = [
+  {
+    num: "1",
+    title: "Pick a role and company style",
+    desc: "Choose your target role, company focus, interviewer style, and round type, and optionally paste or upload resume context.",
+  },
+  {
+    num: "2",
+    title: "Answer by voice or text",
+    desc: "Questions stream in real time. Reply by typing, using Deepgram voice input, or writing and running code in the Monaco workspace.",
+  },
+  {
+    num: "3",
+    title: "Get marked with a score and suggestions",
+    desc: "Each answer is scored from 0 to 10 with strengths, gaps, one concrete suggestion, and a stronger answer to compare.",
+  },
+  {
+    num: "4",
+    title: "Review your weak spots in Mentor",
+    desc: "Completed sessions stay in Profile. Use Mentor to turn recurring weaknesses into a 4-week practice plan.",
+  },
+];
+
+const RUBRIC_BANDS = [
+  { range: "0–2", label: "Missing, off-topic, or fundamentally incorrect" },
+  { range: "3–4", label: "Surface-level or fragmented; misses core concepts or has major bugs" },
+  { range: "5–6", label: "Partially correct; covers basics but lacks depth, clarity, or edge cases" },
+  { range: "7–8", label: "Genuinely good; accurate, well-structured, solid trade-off and complexity awareness" },
+  { range: "9–10", label: "Exceptional; thorough, precise, insightful, handles edge cases cleanly" },
+];
+
+const SAMPLE_RUBRIC_ROWS = [
+  { label: "Problem solving", score: 6 },
+  { label: "Communication", score: 7 },
+  { label: "Technical depth", score: 5 },
 ];
 
 function LandingHero({ onStart }) {
   return (
-    <motion.div
-      key="landing-hero"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.4 }}
-      style={{ width: "100%", maxWidth: 1100, margin: "0 auto", textAlign: "center", paddingTop: 32 }}
-    >
-      <h1 className="font-heading" style={{ fontSize: "clamp(36px, 5vw, 52px)", lineHeight: 1.12, margin: "0 0 20px", color: "var(--ink)" }}>
-        Technical interview practice that<br />
-        <span style={{ color: "var(--pen-blue)" }}>actually adapts to your level.</span>
-      </h1>
-      <p style={{ fontSize: 17, color: "var(--ink-soft)", lineHeight: 1.65, maxWidth: 640, margin: "0 auto 32px" }}>
-        A live AI interview co-pilot that tunes question difficulty in real-time, mimics authentic company personas, and provides instant scored debriefs.
-      </p>
-      <button onClick={onStart} className="btn-primary" style={{ padding: "12px 28px", fontSize: 15, marginBottom: 56 }}>
-        <Rocket size={18} /> Start Interview Simulation
-      </button>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 20, textAlign: "left", marginBottom: 64 }}>
-        {FEATURES.map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="sheet-panel" style={{ padding: 24 }}>
-            <div style={{ width: 40, height: 40, borderRadius: "var(--radius-sm)", backgroundColor: "var(--paper)", border: "1px solid var(--rule)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <Icon size={20} color="var(--pen-blue)" />
-            </div>
-            <h3 className="font-heading" style={{ fontSize: 18, margin: "0 0 8px", color: "var(--ink)" }}>{title}</h3>
-            <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.6, margin: 0 }}>{desc}</p>
+    <div style={{ width: "100%", maxWidth: 1120, margin: "0 auto", paddingTop: 24, paddingBottom: 48 }}>
+      {/* Two-column hero */}
+      <section className="hero-grid" style={{ marginBottom: 72 }}>
+        {/* Left column */}
+        <div>
+          <h1
+            className="font-heading"
+            style={{
+              fontSize: "clamp(32px, 4.4vw, 48px)",
+              lineHeight: 1.1,
+              margin: "0 0 20px",
+              color: "var(--ink)",
+            }}
+          >
+            Get your answers marked before the real interview.
+          </h1>
+          <p style={{ fontSize: 17, color: "var(--ink-soft)", lineHeight: 1.65, maxWidth: 520, margin: "0 0 28px" }}>
+            Practice with an AI interviewer for your target role and company. Every answer comes back with a score out of 10, what you got right, what to fix, and a stronger answer to compare.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
+            <button type="button" onClick={onStart} className="btn-primary">
+              Start a practice interview
+            </button>
+            <a
+              href="#how-scoring-works"
+              className="font-ui"
+              style={{
+                color: "var(--pen-blue)",
+                fontSize: 15,
+                fontWeight: 600,
+                textDecoration: "underline",
+                textUnderlineOffset: 4,
+                minHeight: 44,
+                display: "inline-flex",
+                alignItems: "center",
+              }}
+            >
+              How scoring works
+            </a>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <div className="sheet-panel" style={{ padding: "48px 32px", textAlign: "center", marginBottom: 64 }}>
-        <h2 className="font-heading" style={{ fontSize: 30, color: "var(--ink)", margin: "0 0 12px" }}>
-          Ready to experience your realistic mock round?
+        {/* Right column — Sample marked answer sheet */}
+        <div
+          className="sheet-panel sample-sheet"
+          aria-label="Sample marked answer debrief"
+          style={{ padding: "22px 24px", position: "relative" }}
+        >
+          {/* Sheet header with circled 6/10 */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              paddingBottom: 14,
+              marginBottom: 16,
+              borderBottom: "1px solid var(--rule)",
+            }}
+          >
+            <span className="font-ui" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-soft)" }}>
+              Sample debrief
+            </span>
+
+            <div style={{ position: "relative", width: 76, height: 42, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span className="font-code" style={{ fontSize: 18, fontWeight: 700, color: "var(--mark-red)" }}>
+                6/10
+              </span>
+              <svg
+                viewBox="0 0 80 44"
+                aria-hidden="true"
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" }}
+              >
+                <path
+                  d="M 42 4 C 66 3, 77 14, 74 24 C 71 36, 48 41, 24 39 C 7 37, 3 24, 9 14 C 15 5, 34 3, 50 6"
+                  fill="none"
+                  stroke="var(--mark-red)"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  className="mark-circle-draw"
+                  style={{ "--stroke-len": 230 }}
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* Question */}
+          <p className="font-ui" style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)", margin: "0 0 12px" }}>
+            How would you design a rate limiter for a public API?
+          </p>
+
+          {/* Candidate answer with yellow highlights, SVG red underlines, and Caveat margin notes */}
+          <div style={{ position: "relative", paddingLeft: 12, borderLeft: "2px solid var(--rule)", marginBottom: 18 }}>
+            <p style={{ fontSize: 15, lineHeight: 1.75, color: "var(--ink)", margin: "0 0 6px" }}>
+              I&apos;d track requests per API key in Redis using{" "}
+              <span style={{ position: "relative", display: "inline-block" }}>
+                <span className="highlight-mark">a sliding counter</span>
+                <svg
+                  viewBox="0 0 140 8"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  style={{ position: "absolute", left: 0, bottom: -3, width: "100%", height: 6, pointerEvents: "none" }}
+                >
+                  <path
+                    d="M 2 5 Q 70 1, 138 5"
+                    fill="none"
+                    stroke="var(--mark-red)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    className="mark-draw-1"
+                    style={{ "--stroke-len": 150 }}
+                  />
+                </svg>
+              </span>{" "}
+              <span className="margin-note mark-note-1" style={{ fontSize: 18, marginLeft: 6, display: "inline-block" }}>
+                ← name the algorithm
+              </span>
+              {" "}and enforce{" "}
+              <span style={{ position: "relative", display: "inline-block" }}>
+                <span className="highlight-mark">a fixed limit per minute</span>
+                <svg
+                  viewBox="0 0 180 8"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  style={{ position: "absolute", left: 0, bottom: -3, width: "100%", height: 6, pointerEvents: "none" }}
+                >
+                  <path
+                    d="M 2 4 Q 90 7, 178 4"
+                    fill="none"
+                    stroke="var(--mark-red)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    className="mark-draw-2"
+                    style={{ "--stroke-len": 190 }}
+                  />
+                </svg>
+              </span>
+              . When traffic goes over the cap, the gateway returns HTTP 429.
+            </p>
+            <p className="margin-note mark-note-2" style={{ fontSize: 18, margin: "4px 0 0" }}>
+              ↑ what happens at the window edge?
+            </p>
+          </div>
+
+          {/* Three small rubric rows */}
+          <div style={{ borderTop: "1px solid var(--rule)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+            {SAMPLE_RUBRIC_ROWS.map((row) => (
+              <div key={row.label} style={{ display: "grid", gridTemplateColumns: "130px 1fr 38px", alignItems: "center", gap: 10 }}>
+                <span className="font-ui" style={{ fontSize: 13, color: "var(--ink-soft)", fontWeight: 500 }}>
+                  {row.label}
+                </span>
+                <div style={{ height: 6, backgroundColor: "var(--paper)", borderRadius: 2, overflow: "hidden", border: "1px solid var(--rule)" }}>
+                  <div
+                    style={{
+                      width: `${row.score * 10}%`,
+                      height: "100%",
+                      backgroundColor: row.score >= 7 ? "var(--success)" : "var(--warning)",
+                    }}
+                  />
+                </div>
+                <span className="font-code" style={{ fontSize: 12, color: "var(--ink)", textAlign: "right", fontWeight: 600 }}>
+                  {row.score}/10
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 1: What happens in a session */}
+      <section style={{ borderTop: "1px solid var(--rule)", paddingTop: 48, marginBottom: 56 }}>
+        <h2 className="font-heading" style={{ fontSize: 26, margin: "0 0 24px", color: "var(--ink)" }}>
+          What happens in a session
         </h2>
-        <p style={{ fontSize: 16, color: "var(--ink-soft)", maxWidth: 540, margin: "0 auto 24px" }}>
-          Instant scoring on problem solving, communication clarity, and code optimization.
+        <div className="steps-grid">
+          {SESSION_STEPS.map((step) => (
+            <div key={step.num} className="sheet-panel" style={{ padding: 20 }}>
+              <div className="font-code" style={{ fontSize: 13, fontWeight: 600, color: "var(--pen-blue)", marginBottom: 8 }}>
+                {step.num}.
+              </div>
+              <h3 className="font-heading" style={{ fontSize: 17, fontWeight: 600, margin: "0 0 8px", color: "var(--ink)" }}>
+                {step.title}
+              </h3>
+              <p style={{ fontSize: 15, color: "var(--ink-soft)", lineHeight: 1.6, margin: 0 }}>
+                {step.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Section 2: How an answer is scored */}
+      <section id="how-scoring-works" style={{ borderTop: "1px solid var(--rule)", paddingTop: 48, marginBottom: 56 }}>
+        <h2 className="font-heading" style={{ fontSize: 26, margin: "0 0 12px", color: "var(--ink)" }}>
+          How an answer is scored
+        </h2>
+        <p style={{ fontSize: 16, color: "var(--ink-soft)", maxWidth: 720, margin: "0 0 24px" }}>
+          Each session runs up to 5 questions. After each answer, the evaluator grades your response on a 0–10 rubric (scores are clamped to 0–10) and adapts the next question&apos;s difficulty between Easy, Medium, and Hard.
         </p>
-        <button onClick={onStart} className="btn-primary" style={{ padding: "12px 28px", fontSize: 15 }}>
-          Begin Simulation
+
+        <div className="two-col-grid">
+          <div className="sheet-panel" style={{ padding: 24 }}>
+            <h3 className="font-heading" style={{ fontSize: 17, fontWeight: 600, margin: "0 0 14px" }}>
+              0–10 scoring rubric
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {RUBRIC_BANDS.map((band) => (
+                <div key={band.range} style={{ display: "grid", gridTemplateColumns: "54px 1fr", gap: 12, alignItems: "baseline" }}>
+                  <span className="font-code" style={{ fontSize: 13, fontWeight: 600, color: "var(--mark-red)" }}>
+                    {band.range}
+                  </span>
+                  <span style={{ fontSize: 15, color: "var(--ink)", lineHeight: 1.55 }}>
+                    {band.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="sheet-panel" style={{ padding: 24 }}>
+            <h3 className="font-heading" style={{ fontSize: 17, fontWeight: 600, margin: "0 0 14px" }}>
+              What every marked answer includes
+            </h3>
+            <ul style={{ paddingLeft: 20, margin: "0 0 14px", fontSize: 15, color: "var(--ink)", lineHeight: 1.65 }}>
+              <li>One-sentence notes on correctness, clarity, and inferred confidence.</li>
+              <li>Detected strengths, detected weaknesses, and one specific suggestion to fix.</li>
+              <li>A concise ideal answer to compare against your response.</li>
+              <li>Time and space complexity estimates during Coding Rounds.</li>
+            </ul>
+            <p className="font-ui" style={{ fontSize: 13, color: "var(--ink-soft)", margin: 0, lineHeight: 1.55 }}>
+              If the model returns malformed output, the server retries once. If parsing still fails, the turn is marked unavailable instead of storing a guess and is excluded from averages.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Closing line */}
+      <section style={{ borderTop: "1px solid var(--rule)", paddingTop: 36, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+        <p style={{ fontSize: 17, color: "var(--ink)", margin: 0 }}>
+          Ready for a 5-question round with marked feedback?
+        </p>
+        <button type="button" onClick={onStart} className="btn-primary">
+          Start a practice interview
         </button>
-      </div>
-    </motion.div>
+      </section>
+    </div>
   );
 }
 

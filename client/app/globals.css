@@ -224,4 +224,111 @@ h4 {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .mark-draw-1,
+  .mark-draw-2,
+  .mark-circle-draw {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .mark-note-1,
+  .mark-note-2 {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Landing Hero & Sample Debrief Animations (1.6s total sequence) */
+@keyframes drawStroke {
+  from {
+    stroke-dashoffset: var(--stroke-len, 220);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fadeMarkNote {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mark-draw-1 {
+  stroke-dasharray: var(--stroke-len, 200);
+  stroke-dashoffset: var(--stroke-len, 200);
+  animation: drawStroke 0.4s ease-out 0.15s forwards;
+}
+
+.mark-note-1 {
+  opacity: 0;
+  animation: fadeMarkNote 0.28s ease-out 0.48s forwards;
+}
+
+.mark-draw-2 {
+  stroke-dasharray: var(--stroke-len, 220);
+  stroke-dashoffset: var(--stroke-len, 220);
+  animation: drawStroke 0.4s ease-out 0.68s forwards;
+}
+
+.mark-note-2 {
+  opacity: 0;
+  animation: fadeMarkNote 0.28s ease-out 1.0s forwards;
+}
+
+.mark-circle-draw {
+  stroke-dasharray: var(--stroke-len, 240);
+  stroke-dashoffset: var(--stroke-len, 240);
+  animation: drawStroke 0.42s ease-out 1.18s forwards;
+}
+
+/* Responsive Layout Helpers */
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.sample-sheet {
+  transform: rotate(0.6deg);
+  box-shadow: 0 10px 28px rgba(17, 24, 39, 0.06);
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sample-sheet {
+    transform: none;
+  }
+
+  .steps-grid,
+  .two-col-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { useUser } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, BrainCircuit, Target, TrendingUp, BookOpen,
@@ -10,7 +9,7 @@ import {
   Brain, Zap, ChevronRight, CheckCircle2
 } from "lucide-react";
 
-import { getApiBase } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import TopNav from "@/components/TopNav";
 import Footer from "@/components/Footer";
@@ -18,13 +17,9 @@ import ShapeGrid from "@/components/ShapeGrid";
 
 export default function MentorPage() {
   const { user, isLoaded, isSignedIn } = useUser();
+  const { getToken } = useAuth();
 
   const userId = user?.id;
-
-  console.log("isLoaded:", isLoaded);
-  console.log("isSignedIn:", isSignedIn);
-  console.log("user:", user);
-  console.log("userId:", userId);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [stats, setStats] = useState(null);
@@ -40,7 +35,7 @@ export default function MentorPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await axios.get(`${getApiBase()}/mentor/${userId}`);
+        const res = await apiGet(`/mentor/${userId}`, getToken);
         if (cancelled) return;
         setStats(res.data.stats);
         setRoadmap(res.data.roadmap);
@@ -54,7 +49,7 @@ export default function MentorPage() {
     };
     loadProfile();
     return () => { cancelled = true; };
-  }, [userId, isLoaded]);
+  }, [userId, isLoaded, getToken]);
 
   const downloadRoadmap = async () => {
     if (!roadmap) return;
@@ -115,15 +110,11 @@ export default function MentorPage() {
   setError("");
 
   try {
-    const res = await axios.post(
-      `${getApiBase()}/mentor/generate`,
-      {
-        clerkId: userId,
-        targetRole,
-      },
-      {
-        timeout: 90000,
-      }
+    const res = await apiPost(
+      "/mentor/generate",
+      { targetRole },
+      getToken,
+      { timeout: 90000 }
     );
 
     setStats(res.data.stats);

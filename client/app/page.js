@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import axios from "axios";
 import { motion } from "framer-motion";
 import {
   Loader2, Zap,
   Mic, MicOff, Rocket, Target, Brain,
   Volume2, VolumeX, Code2, CheckCircle
 } from "lucide-react";
-import { getApiBase } from "@/lib/api";
+import { apiFetchSSE, apiGet, apiPost } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { speak as ttsSpeak, cancelSpeech, loadElevenLabsKey, saveElevenLabsKey } from "@/lib/tts";
 import { DeepgramSTT, loadDeepgramKey, saveDeepgramKey } from "@/lib/deepgramSTT";
@@ -173,57 +172,10 @@ function LandingHero({ onStart }) {
   );
 }
 
-// ─── SSE Stream Reader ────────────────────────────────────────────────────────
-async function readSSEStream(url, body, onChunk, onSession, onDone, onError) {
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    onError?.("Could not reach the server. Make sure the backend is running on port 5000.");
-    return;
-  }
-
-  if (!response.ok) {
-    let errText = "Request failed";
-    try { const j = await response.json(); errText = j.error || errText; } catch {}
-    onError?.(errText);
-    return;
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop();
-    for (const line of lines) {
-      if (line.startsWith("data: ")) {
-        const raw = line.slice(6).trim();
-        if (!raw) continue;
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed.type === "chunk") onChunk?.(parsed.text);
-          else if (parsed.type === "session") onSession?.(parsed.sessionId);
-          else if (parsed.type === "done") onDone?.(parsed);
-          else if (parsed.type === "error") onError?.(parsed.error);
-        } catch {}
-      }
-    }
-  }
-}
-
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Page() {
   const { user } = useUser();
-  const { userId } = useAuth();
+  const { isSignedIn, getToken } = useAuth();
 
   const [view, setView] = useState("hero");
 
@@ -275,6 +227,11 @@ export default function Page() {
 
   // ── START SESSION via /interview/stream-start ─────────────────────────────
   const handleStartSession = async () => {
+    if (!isSignedIn) {
+      toast.error("Please sign in first to start an interview.");
+      return;
+    }
+
     setView("interview");
     window.scrollTo({ top: 0, behavior: "instant" });
     setLoading(true);
@@ -285,29 +242,31 @@ export default function Page() {
     const isCodingRound = interviewType === "Coding Round";
     let accum = "";
 
-    await readSSEStream(
-      `${getApiBase()}/interview/stream-start`,
+    await apiFetchSSE(
+      "/interview/stream-start",
       {
-        clerkId: userId || undefined,
         role,
         candidateName: candidateName || "Candidate",
         resumeContext: candidateResume || undefined,
         isCodingRound,
       },
-      (chunk) => {
-        accum += chunk;
-        setMessages([{ role: "ai", text: accum }]);
-      },
-      (sId) => setSessionId(sId),
-      () => {
-        setLoading(false);
-        setStreaming(false);
-        speakText(accum);
-      },
-      (err) => {
-        setLoading(false);
-        setStreaming(false);
-        toast.error(err);
+      getToken,
+      {
+        onChunk: (chunk) => {
+          accum += chunk;
+          setMessages([{ role: "ai", text: accum }]);
+        },
+        onSession: (sId) => setSessionId(sId),
+        onDone: () => {
+          setLoading(false);
+          setStreaming(false);
+          speakText(accum);
+        },
+        onError: (err) => {
+          setLoading(false);
+          setStreaming(false);
+          toast.error(err);
+        },
       }
     );
   };
@@ -328,16 +287,19 @@ export default function Page() {
 
     try {
       // 2. Call /interview/answer — evaluates + generates next Q in one shot
-      const res = await axios.post(`${getApiBase()}/interview/answer`, {
-        sessionId,
-        answer: combinedAnswer,
-        clerkId: userId || undefined,
-        resumeContext: candidateResume || undefined,
-        isCodingRound,
-        candidateName: candidateName || "Candidate",
-      });
+      const res = await apiPost(
+        "/interview/answer",
+        {
+          sessionId,
+          answer: combinedAnswer,
+          resumeContext: candidateResume || undefined,
+          isCodingRound,
+          candidateName: candidateName || "Candidate",
+        },
+        getToken
+      );
 
-      const { evaluation, isComplete: done, nextQuestion, sessionSummary } = res.data;
+      const { evaluation, isComplete: done, sessionSummary } = res.data;
 
       // 3. Update difficulty badge
       if (sessionSummary?.currentDifficulty) setDifficulty(sessionSummary.currentDifficulty);
@@ -354,8 +316,8 @@ export default function Page() {
         let nextAccum = "";
         setStreaming(true);
 
-        await readSSEStream(
-          `${getApiBase()}/interview/stream-next`,
+        await apiFetchSSE(
+          "/interview/stream-next",
           {
             sessionId,
             answer: combinedAnswer,
@@ -365,37 +327,39 @@ export default function Page() {
             evaluationScore: evaluation?.score ?? 5,
             nextDifficulty: sessionSummary?.currentDifficulty || difficulty,
           },
-          (chunk) => {
-            nextAccum += chunk;
-            // Add or replace the pending AI message (with evaluation attached)
-            setMessages(prev => {
-              const last = prev[prev.length - 1];
-              // If we already have a pending AI message from this round, update it
-              if (last?.role === "ai" && last._isStreaming) {
-                return [...prev.slice(0, -1), { role: "ai", text: nextAccum, evaluation, _isStreaming: true }];
-              }
-              return [...prev, { role: "ai", text: nextAccum, evaluation, _isStreaming: true }];
-            });
-          },
-          null,
-          () => {
-            // Finalize message — remove _isStreaming flag
-            setMessages(prev => {
-              const last = prev[prev.length - 1];
-              if (last?.role === "ai" && last._isStreaming) {
-                const { _isStreaming, ...clean } = last;
-                return [...prev.slice(0, -1), clean];
-              }
-              return prev;
-            });
-            setStreaming(false);
-            setLoading(false);
-            speakText(nextAccum);
-          },
-          (err) => {
-            setStreaming(false);
-            setLoading(false);
-            toast.error(err);
+          getToken,
+          {
+            onChunk: (chunk) => {
+              nextAccum += chunk;
+              // Add or replace the pending AI message (with evaluation attached)
+              setMessages(prev => {
+                const last = prev[prev.length - 1];
+                // If we already have a pending AI message from this round, update it
+                if (last?.role === "ai" && last._isStreaming) {
+                  return [...prev.slice(0, -1), { role: "ai", text: nextAccum, evaluation, _isStreaming: true }];
+                }
+                return [...prev, { role: "ai", text: nextAccum, evaluation, _isStreaming: true }];
+              });
+            },
+            onDone: () => {
+              // Finalize message — remove _isStreaming flag
+              setMessages(prev => {
+                const last = prev[prev.length - 1];
+                if (last?.role === "ai" && last._isStreaming) {
+                  const { _isStreaming, ...clean } = last;
+                  return [...prev.slice(0, -1), clean];
+                }
+                return prev;
+              });
+              setStreaming(false);
+              setLoading(false);
+              speakText(nextAccum);
+            },
+            onError: (err) => {
+              setStreaming(false);
+              setLoading(false);
+              toast.error(err);
+            },
           }
         );
         return; // loading is set to false inside the SSE callback above
@@ -436,7 +400,7 @@ export default function Page() {
     if (!sessionId) { setView("hero"); return; }
     setLoading(true);
     try {
-      const res = await axios.get(`${getApiBase()}/interview/session/${sessionId}`);
+      const res = await apiGet(`/interview/session/${sessionId}`, getToken);
       setScorecardData(res.data);
       setView("scorecard");
     } catch {

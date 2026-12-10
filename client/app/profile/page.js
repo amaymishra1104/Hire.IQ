@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useAuth } from "@clerk/nextjs";
 import {
   Rocket, Target, ArrowLeft, BarChart3, BrainCircuit, Activity,
   ChevronDown, ChevronUp, MessageSquare, TrendingUp, Trash2, CheckCircle, AlertCircle
 } from "lucide-react";
-import { getApiBase } from "@/lib/api";
+import { apiDelete, apiGet } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
@@ -72,7 +71,7 @@ function ChatTranscript({ session }) {
   );
 }
 
-function SessionCard({ session, index, onDelete }) {
+function SessionCard({ session, index, onDelete, getToken }) {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const sessionScores = (session.history || []).map(h => h?.evaluation?.score ?? 0);
@@ -83,7 +82,7 @@ function SessionCard({ session, index, onDelete }) {
     if (!confirm("Delete this session record?")) return;
     setDeleting(true);
     try {
-      await axios.delete(`${getApiBase()}/interview/session/${session.sessionId}`);
+      await apiDelete(`/interview/session/${session.sessionId}`, getToken);
       onDelete(session.sessionId);
       toast.success("Session deleted.");
     } catch {
@@ -167,7 +166,7 @@ function SessionCard({ session, index, onDelete }) {
 }
 
 export default function ProfilePage() {
-  const { userId, isLoaded } = useAuth();
+  const { userId, isLoaded, getToken } = useAuth();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -176,7 +175,7 @@ export default function ProfilePage() {
     const loadSessions = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(`${getApiBase()}/interview/user/${userId}`);
+        const res = await apiGet(`/interview/user/${userId}`, getToken);
         setSessions(Array.isArray(res.data) ? res.data : (res.data.sessions || []));
       } catch (e) {
         toast.error("Could not load practice history.");
@@ -185,7 +184,7 @@ export default function ProfilePage() {
       }
     };
     loadSessions();
-  }, [userId, isLoaded]);
+  }, [userId, isLoaded, getToken]);
 
   const handleDeleteSession = (sId) => {
     setSessions(prev => prev.filter(s => s.sessionId !== sId));
@@ -260,6 +259,7 @@ export default function ProfilePage() {
                 session={session}
                 index={index}
                 onDelete={handleDeleteSession}
+                getToken={getToken}
               />
             ))}
           </div>

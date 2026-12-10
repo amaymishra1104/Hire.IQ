@@ -2,6 +2,11 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+if (!process.env.GROQ_API_KEY || !process.env.GROQ_API_KEY.trim()) {
+  console.error("❌ GROQ_API_KEY is missing. Set it in server/.env or your environment.");
+  process.exit(1);
+}
+
 const connectDB = require("./db");
 
 const app = express();

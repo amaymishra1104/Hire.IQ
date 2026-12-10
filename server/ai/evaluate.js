@@ -1,9 +1,9 @@
-const { getAI, extractResponseText, getLangInstruction } = require("./llm");
+const { llmClient, getLangInstruction } = require("./llm");
 
 // Helper: sleep for ms milliseconds
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function evaluateAnswer(question, answer, currentDifficulty = "Medium", userApiKey = null, isCodingRound = false, language = "English") {
+async function evaluateAnswer(question, answer, currentDifficulty = "Medium", isCodingRound = false, language = "English") {
   const langLine = getLangInstruction(language);
 
   const prompt = isCodingRound ? `
@@ -54,13 +54,7 @@ Return ONLY valid JSON. No markdown, no extra text.
   // Retry up to 3 times with exponential backoff for 429 rate limits
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const client = getAI(userApiKey);
-      const response = await client.models.generateContent({
-        model: "gemini-1.5-flash",
-        contents: prompt,
-      });
-
-      let textData = extractResponseText(response);
+      const textData = await llmClient.generate(prompt);
 
       const firstBrace = textData.indexOf("{");
       const lastBrace = textData.lastIndexOf("}");
@@ -77,7 +71,7 @@ Return ONLY valid JSON. No markdown, no extra text.
 
       if (isRateLimit && attempt < 3) {
         const waitTime = attempt * 8000; // 8s, then 16s
-        console.warn(`⚠️  Gemini rate limit hit. Retrying in ${waitTime / 1000}s... (attempt ${attempt}/3)`);
+        console.warn(`⚠️  LLM rate limit hit. Retrying in ${waitTime / 1000}s... (attempt ${attempt}/3)`);
         await sleep(waitTime);
         continue;
       }

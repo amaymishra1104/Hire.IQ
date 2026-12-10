@@ -1,6 +1,6 @@
-const { getAI, extractResponseText } = require("./llm");
+const { llmClient } = require("./llm");
 
-async function extractResumeContext(resumeText, userApiKey = null) {
+async function extractResumeContext(resumeText) {
   const prompt = `Extract key professional information from this resume for interview preparation.
 
 Resume:
@@ -19,12 +19,7 @@ Return ONLY a valid JSON object, no markdown, no extra text:
 }`;
 
   try {
-    const client = getAI(userApiKey);
-    const response = await client.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: prompt,
-    });
-    let text = extractResponseText(response);
+    const text = await llmClient.generate(prompt);
     const first = text.indexOf("{");
     const last = text.lastIndexOf("}");
     if (first === -1 || last === -1) throw new Error("No JSON in response");

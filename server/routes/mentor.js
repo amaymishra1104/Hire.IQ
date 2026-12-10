@@ -22,7 +22,7 @@ router.get("/:clerkId", async (req, res) => {
 // POST generate: AI weakness analysis + roadmap + projects
 router.post("/generate", async (req, res) => {
   try {
-    const { clerkId, userApiKey, targetRole } = req.body;
+    const { clerkId, targetRole } = req.body;
     if (!clerkId) {
       return res.status(400).json({ error: "clerkId is required" });
     }
@@ -35,7 +35,7 @@ router.post("/generate", async (req, res) => {
     }
 
     const role = targetRole || stats.roles[0] || "Software Engineer";
-    const analysis = await generateCareerPlan(stats, role, userApiKey);
+    const analysis = await generateCareerPlan(stats, role);
     const roadmap = await mentorService.saveRoadmap(clerkId, role, stats, analysis);
 
     res.json({ stats, roadmap, analysis });

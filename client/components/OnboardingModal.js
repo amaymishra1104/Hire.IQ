@@ -12,9 +12,8 @@ const STEPS = [
   },
   {
     icon: Key,
-    title: "You need one free Gemini key",
-    body: "Hire.IQ runs on Google Gemini AI. Your key is 100% free (1,500 requests/day), takes 30 seconds to generate, and stays saved locally in your browser session.",
-    cta: { label: "Get your free Gemini key →", href: "https://aistudio.google.com/app/apikey" },
+    title: "Zero LLM key setup needed",
+    body: "Hire.IQ runs its AI interview pipeline server-side via Groq. You can optionally add Deepgram or ElevenLabs keys in-session for live voice transcription and neural-style TTS.",
   },
   {
     icon: Target,

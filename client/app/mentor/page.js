@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 
 import { getApiBase } from "@/lib/api";
-import { loadGeminiKey } from "@/lib/brand";
 import { toast } from "@/lib/toast";
 import TopNav from "@/components/TopNav";
 import Footer from "@/components/Footer";
@@ -34,26 +33,27 @@ export default function MentorPage() {
   const [error, setError] = useState("");
   const [targetRole, setTargetRole] = useState("Fullstack AI Engineer");
 
-  const fetchProfile = async () => {
-    if (!userId) return;
-    setLoading(true);
-    setError("");
-    try {
-      const res = await axios.get(`${getApiBase()}/mentor/${userId}`);
-      setStats(res.data.stats);
-      setRoadmap(res.data.roadmap);
-      setHasData(res.data.hasData);
-      if (res.data.stats?.roles?.[0]) setTargetRole(res.data.stats.roles[0]);
-    } catch (e) {
-      setError("Could not load mentor profile.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (!isLoaded || !userId) return;
-    fetchProfile();
+    let cancelled = false;
+    const loadProfile = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await axios.get(`${getApiBase()}/mentor/${userId}`);
+        if (cancelled) return;
+        setStats(res.data.stats);
+        setRoadmap(res.data.roadmap);
+        setHasData(res.data.hasData);
+        if (res.data.stats?.roles?.[0]) setTargetRole(res.data.stats.roles[0]);
+      } catch {
+        if (!cancelled) setError("Could not load mentor profile.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    loadProfile();
+    return () => { cancelled = true; };
   }, [userId, isLoaded]);
 
   const downloadRoadmap = async () => {
@@ -111,13 +111,6 @@ export default function MentorPage() {
     return;
   }
 
-  const userApiKey = loadGeminiKey();
-
-  if (!userApiKey) {
-    toast.error("Please set your Gemini API Key first.");
-    return;
-  }
-
   setGenerating(true);
   setError("");
 
@@ -126,7 +119,6 @@ export default function MentorPage() {
       `${getApiBase()}/mentor/generate`,
       {
         clerkId: userId,
-        userApiKey,
         targetRole,
       },
       {

@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth, UserButton, SignInButton } from "@clerk/nextjs";
-import { Sparkles, Key, CheckCircle, BrainCircuit, User, MessageSquare, Volume2 } from "lucide-react";
-import { loadGeminiKey } from "@/lib/brand";
-import { loadElevenLabsKey } from "@/lib/tts";
-import { useEffect, useState } from "react";
+import { BrainCircuit, User, MessageSquare } from "lucide-react";
 
 export function RadialSpikeMark({ size = 20, color = "#141413" }) {
   return (
@@ -16,16 +13,9 @@ export function RadialSpikeMark({ size = 20, color = "#141413" }) {
   );
 }
 
-export default function TopNav({ onOpenKeyModal }) {
+export default function TopNav() {
   const pathname = usePathname();
   const { isSignedIn, isLoaded } = useAuth();
-  const [hasGeminiKey, setHasGeminiKey] = useState(false);
-  const [hasElevenKey, setHasElevenKey] = useState(false);
-
-  useEffect(() => {
-    setHasGeminiKey(!!loadGeminiKey());
-    setHasElevenKey(!!loadElevenLabsKey());
-  }, []);
 
   const navItems = [
     { label: "Interview Simulator", href: "/", icon: MessageSquare },

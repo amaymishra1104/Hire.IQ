@@ -1,6 +1,6 @@
-const { getAI, getFirstName, stripNamePlaceholders, extractResponseText, getLangInstruction } = require("./llm");
+const { llmClient, getFirstName, stripNamePlaceholders, getLangInstruction } = require("./llm");
 
-async function generateFollowUp(role, previousQuestion, userAnswer, evaluationScore, difficulty, userApiKey = null, isCodingRound = false, resumeContext = null, candidateName = null) {
+async function generateFollowUp(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound = false, resumeContext = null, candidateName = null) {
   const firstName = getFirstName(resumeContext, candidateName);
   const prompt = isCodingRound ? `
 You are a technical interviewer conducting a coding interview for a ${role} position.
@@ -39,14 +39,8 @@ ${firstName ? `- You may use the candidate's first name (${firstName}) naturally
 `;
 
   try {
-    const client = getAI(userApiKey);
-    const response = await client.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: prompt,
-    });
-    
-    const text = extractResponseText(response);
-    if (!text) throw new Error("Gemini returned an empty response");
+    const text = await llmClient.generate(prompt);
+    if (!text) throw new Error("LLM returned an empty response");
     return stripNamePlaceholders(text, firstName);
   } catch (error) {
     console.error("Follow-Up Error:", error);
@@ -93,16 +87,10 @@ HARD RULES:
 ${firstName ? `- Use "${firstName}" naturally if it flows — never [Candidate Name]` : "- Skip the name — no placeholders"}`;
 }
 
-async function* streamFollowUpChunks(role, previousQuestion, userAnswer, evaluationScore, difficulty, userApiKey = null, isCodingRound = false, resumeContext = null, candidateName = null, language = "English") {
+async function* streamFollowUpChunks(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound = false, resumeContext = null, candidateName = null, language = "English") {
   const firstName = getFirstName(resumeContext, candidateName);
   const prompt = buildFollowUpPrompt(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound, firstName, language);
-  const client = getAI(userApiKey);
-  const stream = await client.models.generateContentStream({
-    model: "gemini-1.5-flash",
-    contents: prompt,
-  });
-  for await (const chunk of stream) {
-    const raw = typeof chunk.text === "function" ? chunk.text() : (chunk.text || "");
+  for await (const raw of llmClient.generateStream(prompt)) {
     if (raw) yield stripNamePlaceholders(raw, firstName);
   }
 }

@@ -17,8 +17,7 @@ router.post("/parse", upload.single("resume"), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
     const data = await pdfParse(req.file.buffer);
-    const userApiKey = req.body.userApiKey || null;
-    const context = await extractResumeContext(data.text, userApiKey);
+    const context = await extractResumeContext(data.text);
     res.json({ context });
   } catch (err) {
     console.error("Resume route error:", err.message);

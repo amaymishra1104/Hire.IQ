@@ -1,8 +1,8 @@
-const { getAI } = require("./llm");
+const { llmClient } = require("./llm");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function generateCareerPlan(stats, targetRole, userApiKey = null) {
+async function generateCareerPlan(stats, targetRole) {
   const prompt = `
 You are an expert career coach and technical mentor.
 
@@ -63,14 +63,7 @@ Requirements:
 
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const client = getAI(userApiKey);
-      const response = await client.models.generateContent({
-        model: "gemini-1.5-flash",
-        contents: prompt,
-      });
-
-      let textData = response.text || "";
-      if (typeof response.text === "function") textData = response.text();
+      const textData = await llmClient.generate(prompt);
 
       const firstBrace = textData.indexOf("{");
       const lastBrace = textData.lastIndexOf("}");

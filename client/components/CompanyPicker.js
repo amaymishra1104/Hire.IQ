@@ -149,7 +149,7 @@ export default function CompanyPicker({ value, onChange }) {
           }}>
             {results.length === 0 ? (
               <div style={{ padding: "12px 14px", fontSize: 13, color: "#6c6a64" }}>
-                No direct match — using "{query}" as custom company
+                No direct match — using &ldquo;{query}&rdquo; as custom company
                 <button
                   onClick={() => { onChange(query); setQuery(""); setOpen(false); }}
                   style={{

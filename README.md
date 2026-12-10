@@ -9,9 +9,9 @@
 
 ## What is this?
 
-Hire.IQ is a **production-grade, agentic AI interview simulation engine** powered by Google Gemini. It runs a full multi-agent streaming pipeline to generate adaptive questions, evaluate your answers in real time, and build a neural profile of your strengths and weaknesses — across 5 progressively calibrated questions.
+Hire.IQ is an AI interview simulation engine powered by Groq (`openai/gpt-oss-20b` by default). It runs a streaming pipeline to generate adaptive questions, evaluate your answers in real time, and build a profile of your strengths and weaknesses — across 5 progressively calibrated questions.
 
-Users bring their own Gemini API key (BYOK), drag-and-drop their resume for personalized questions, and choose between voice answers, text answers, or a full coding round with an interactive code execution environment.
+Users sign in with Clerk, drag-and-drop their resume for personalized questions, and choose between voice answers, text answers, or a full coding round with an interactive code execution environment.
 
 ---
 
@@ -63,7 +63,7 @@ Users bring their own Gemini API key (BYOK), drag-and-drop their resume for pers
 | Frontend | Next.js 16 (App Router, Turbopack) |
 | Styling | Custom Editorial Design System (Vanilla CSS) |
 | Auth | Clerk (`@clerk/nextjs`) |
-| AI Engine | Google Gemini (`gemini-3.6-flash`) |
+| AI Engine | Groq (`groq-sdk`, default `openai/gpt-oss-20b`) |
 | Code Editor | Monaco Editor (`@monaco-editor/react`) |
 | Code Execution | Piston API (`emkc.org`) |
 | PDF & Resume | Client-side Text Stream Reader |
@@ -80,7 +80,6 @@ Users bring their own Gemini API key (BYOK), drag-and-drop their resume for pers
 ```
 User Browser
   ↓  Clerk Auth Gate
-  ↓  Gemini API Key Gate (BYOK)
   ↓  Resume Upload (Client-side PDF/TXT Parser)
 Vercel → Next.js Frontend
   ↓  HTTP / SSE Streaming Requests
@@ -109,7 +108,7 @@ MongoDB Atlas → Sessions Collection
 
 ### Prerequisites
 - Node.js 18+
-- A free [Gemini API key](https://aistudio.google.com/app/apikey)
+- A [Groq API key](https://console.groq.com/keys)
 - A free [Clerk account](https://clerk.com)
 - MongoDB Atlas connection string (or local `mongod`)
 
@@ -124,6 +123,8 @@ Create `server/.env`:
 MONGO_URI=mongodb://localhost:27017/ai-interview-copilot
 PORT=5000
 FRONTEND_URL=http://localhost:3000
+GROQ_API_KEY=gsk_...
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 Start the backend server:

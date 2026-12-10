@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Loader2, Zap,
   Mic, MicOff, Rocket, Target, Brain,
-  Key, X, Volume2, VolumeX, Code2, CheckCircle
+  Volume2, VolumeX, Code2, CheckCircle
 } from "lucide-react";
 import { getApiBase } from "@/lib/api";
-import { loadGeminiKey, saveGeminiKey } from "@/lib/brand";
 import { toast } from "@/lib/toast";
 import { speak as ttsSpeak, cancelSpeech, loadElevenLabsKey, saveElevenLabsKey } from "@/lib/tts";
 import { DeepgramSTT, loadDeepgramKey, saveDeepgramKey } from "@/lib/deepgramSTT";
@@ -26,18 +25,18 @@ const CodeEditor = dynamic(() => import("@/components/CodeEditor"), { ssr: false
 
 // ─── Typewriter ───────────────────────────────────────────────────────────────
 function TypewriterText({ text, delay = 14 }) {
-  const [out, setOut] = useState("");
+  const [state, setState] = useState({ text, count: 0 });
+  const count = state.text === text ? state.count : 0;
   useEffect(() => {
-    setOut("");
     let i = 0;
     const id = setInterval(() => {
-      setOut((p) => p + text.charAt(i));
       i++;
+      setState({ text, count: i });
       if (i >= text.length) clearInterval(id);
     }, delay);
     return () => clearInterval(id);
-  }, [text]);
-  return <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, color: "#faf9f5", margin: 0 }}>{out}</p>;
+  }, [text, delay]);
+  return <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, color: "#faf9f5", margin: 0 }}>{text.slice(0, count)}</p>;
 }
 
 // ─── Chat Message ─────────────────────────────────────────────────────────────
@@ -227,16 +226,14 @@ export default function Page() {
   const { userId } = useAuth();
 
   const [view, setView] = useState("hero");
-  const [keyModalOpen, setKeyModalOpen] = useState(false);
-  const [tempApiKey, setTempApiKey] = useState("");
-  const [tempElevenKey, setTempElevenKey] = useState("");
 
   // Setup
   const [role, setRole] = useState("Senior Frontend Engineer");
   const [company, setCompany] = useState("Agnostic");
   const [persona, setPersona] = useState("Harsh Tech Lead");
   const [interviewType, setInterviewType] = useState("Technical");
-  const [candidateName, setCandidateName] = useState("");
+  const [candidateNameInput, setCandidateNameInput] = useState(null);
+  const candidateName = candidateNameInput ?? user?.fullName ?? "";
   const [candidateResume, setCandidateResume] = useState("");
 
   // Interview state
@@ -264,10 +261,8 @@ export default function Page() {
     }
   };
 
-  useEffect(() => { if (user?.fullName) setCandidateName(user.fullName); }, [user]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [view]);
   useEffect(() => { scrollToBottom(); }, [messages, loading]);
-  useEffect(() => { if (interviewType === "Coding Round") setShowCodeWorkspace(true); }, [interviewType]);
 
   // ── Speak helper using correct tts.js signature ───────────────────────────
   const speakText = (text) => {
@@ -278,19 +273,8 @@ export default function Page() {
     });
   };
 
-  const handleSaveKeys = () => {
-    if (tempApiKey.trim()) saveGeminiKey(tempApiKey);
-    if (tempElevenKey.trim()) saveElevenLabsKey(tempElevenKey);
-    setKeyModalOpen(false);
-    setTempApiKey(""); setTempElevenKey("");
-    toast.success("API keys saved.");
-  };
-
   // ── START SESSION via /interview/stream-start ─────────────────────────────
   const handleStartSession = async () => {
-    const userApiKey = loadGeminiKey();
-    if (!userApiKey) { setKeyModalOpen(true); toast.error("Please add your Gemini API key first."); return; }
-
     setView("interview");
     window.scrollTo({ top: 0, behavior: "instant" });
     setLoading(true);
@@ -304,7 +288,6 @@ export default function Page() {
     await readSSEStream(
       `${getApiBase()}/interview/stream-start`,
       {
-        userApiKey,
         clerkId: userId || undefined,
         role,
         candidateName: candidateName || "Candidate",
@@ -336,7 +319,6 @@ export default function Page() {
       : userAnswer;
     if (!combinedAnswer.trim() || loading || !sessionId) return;
 
-    const userApiKey = loadGeminiKey();
     const isCodingRound = interviewType === "Coding Round";
 
     // 1. Immediately show user's message
@@ -349,7 +331,6 @@ export default function Page() {
       const res = await axios.post(`${getApiBase()}/interview/answer`, {
         sessionId,
         answer: combinedAnswer,
-        userApiKey,
         clerkId: userId || undefined,
         resumeContext: candidateResume || undefined,
         isCodingRound,
@@ -378,7 +359,6 @@ export default function Page() {
           {
             sessionId,
             answer: combinedAnswer,
-            userApiKey,
             isCodingRound,
             candidateName: candidateName || "Candidate",
             resumeContext: candidateResume || undefined,
@@ -468,41 +448,7 @@ export default function Page() {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#faf9f5", color: "#141413" }}>
       <ShapeGrid />
-      <TopNav onOpenKeyModal={() => setKeyModalOpen(true)} />
-
-      {/* ── API Key Modal ─────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {keyModalOpen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, backgroundColor: "rgba(20,20,19,0.65)", backdropFilter: "blur(4px)", zIndex: 9000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
-          >
-            <motion.div initial={{ scale: 0.94, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94 }}
-              style={{ backgroundColor: "#faf9f5", border: "1px solid #e6dfd8", borderRadius: 12, padding: 36, maxWidth: 460, width: "100%", boxShadow: "0 20px 48px rgba(20,20,19,0.15)" }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                <h3 className="font-serif-display" style={{ fontSize: 24, margin: 0 }}>Configure AI Engine Keys</h3>
-                <button onClick={() => setKeyModalOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#6c6a64" }}><X size={18} /></button>
-              </div>
-
-              <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block", marginBottom: 6 }}>
-                Google Gemini API Key <span style={{ color: "#cc785c" }}>(Required · Free)</span>
-              </label>
-              <input className="input-editorial" type="password" placeholder="AIzaSy..." value={tempApiKey} onChange={e => setTempApiKey(e.target.value)} style={{ marginBottom: 8 }} />
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 12, color: "#cc785c", marginBottom: 20 }}>Get your free Gemini key →</a>
-
-              <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block", marginBottom: 6 }}>
-                ElevenLabs Voice Key <span style={{ color: "#8e8b82" }}>(Optional · Realistic TTS)</span>
-              </label>
-              <input className="input-editorial" type="password" placeholder="sk_..." value={tempElevenKey} onChange={e => setTempElevenKey(e.target.value)} style={{ marginBottom: 24 }} />
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                <button className="btn-secondary" onClick={() => setKeyModalOpen(false)}>Cancel</button>
-                <button className="btn-primary" onClick={handleSaveKeys}>Save Credentials</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <TopNav />
 
       {/* ── Main Content ───────────────────────────────────────────────────── */}
       <main style={{ flex: 1, position: "relative", zIndex: 10, padding: "32px 24px" }}>
@@ -527,7 +473,7 @@ export default function Page() {
                   ))}
                 </div>
                 <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block", marginBottom: 8 }}>Candidate Name</label>
-                <input className="input-editorial" value={candidateName} onChange={e => setCandidateName(e.target.value)} placeholder="Your Name" />
+                <input className="input-editorial" value={candidateName} onChange={e => setCandidateNameInput(e.target.value)} placeholder="Your Name" />
               </div>
               <div className="card-cream" style={{ padding: 24 }}>
                 <CompanyPicker value={company} onChange={setCompany} />
@@ -539,7 +485,7 @@ export default function Page() {
                 <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6c6a64", display: "block", marginBottom: 12 }}>Round Category</label>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   {["Technical", "HR & Culture", "System Design", "Coding Round"].map(t => (
-                    <button key={t} type="button" onClick={() => setInterviewType(t)} style={{ padding: "10px 12px", borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", backgroundColor: interviewType === t ? "#efe9de" : "#faf9f5", border: interviewType === t ? "1.5px solid #cc785c" : "1px solid #e6dfd8", color: interviewType === t ? "#141413" : "#6c6a64", textAlign: "center" }}>{t}</button>
+                    <button key={t} type="button" onClick={() => { setInterviewType(t); if (t === "Coding Round") setShowCodeWorkspace(true); }} style={{ padding: "10px 12px", borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: "pointer", backgroundColor: interviewType === t ? "#efe9de" : "#faf9f5", border: interviewType === t ? "1.5px solid #cc785c" : "1px solid #e6dfd8", color: interviewType === t ? "#141413" : "#6c6a64", textAlign: "center" }}>{t}</button>
                   ))}
                 </div>
               </div>

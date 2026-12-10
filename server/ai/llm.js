@@ -1,31 +1,49 @@
 const Groq = require("groq-sdk");
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-const fakeModels = {
-  generateContent: async ({ contents }) => {
-    const chatCompletion = await groq.chat.completions.create({
-      messages: [{ role: "user", content: contents }],
-      model: "openai/gpt-oss-20b",
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
+
+let cachedGroqClient = null;
+
+function getGroqModel() {
+  return process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
+}
+
+function getGroqClient() {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY environment variable is required.");
+  }
+  if (!cachedGroqClient) {
+    cachedGroqClient = new Groq({ apiKey });
+  }
+  return cachedGroqClient;
+}
+
+const llmClient = {
+  async generate(prompt, options = {}) {
+    const client = options.client || getGroqClient();
+    const model = options.model || getGroqModel();
+    const chatCompletion = await client.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model,
     });
-    return { text: () => chatCompletion.choices[0]?.message?.content || "" };
+    return (chatCompletion.choices[0]?.message?.content || "").trim();
   },
-  generateContentStream: async function* ({ contents }) {
-    const stream = await groq.chat.completions.create({
-      messages: [{ role: "user", content: contents }],
-      model: "openai/gpt-oss-20b",
+
+  async *generateStream(prompt, options = {}) {
+    const client = options.client || getGroqClient();
+    const model = options.model || getGroqModel();
+    const stream = await client.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model,
       stream: true,
     });
     for await (const chunk of stream) {
-      yield { text: () => chunk.choices[0]?.delta?.content || "" };
+      const text = chunk.choices[0]?.delta?.content || "";
+      if (text) yield text;
     }
-  }
+  },
 };
-
-const ai = { models: fakeModels };
-
-function getAI(userApiKey) {
-  return ai;
-}
 
 function getFirstName(resumeContext, candidateName) {
   const raw = (candidateName || resumeContext?.name || "").trim();
@@ -42,70 +60,11 @@ function stripNamePlaceholders(text, firstName) {
     .replace(/\[Name\]/gi, name);
 }
 
-function extractResponseText(response) {
-  if (!response) return "";
-  let text = response.text;
-  if (typeof text === "function") text = text();
-  return String(text || "").trim();
-}
-
-function hasUsableApiKey(userApiKey) {
-  return true;
-}
-
-function mapGeminiError(error) {
-  return { status: 500, error: error.message || "AI service error." };
-}
-
-async function generateQuestion(role, userApiKey, resumeContext = null, isCodingRound = false, candidateName = null) {
-  let prompt;
-
-  if (isCodingRound) {
-    prompt = `You are a technical interviewer conducting a coding interview for a ${role} position.
-Generate ONE coding problem. Include:
-1. Clear problem statement
-2. Input/Output format
-3. Constraints
-4. 1-2 examples with expected output
-
-Output ONLY the problem. No extra commentary.`;
-  } else {
-    const firstName = getFirstName(resumeContext, candidateName);
-    const nameLine = firstName
-      ? `\n- Name: ${firstName} (use this first name in your greeting — e.g. "Hi ${firstName}," — NEVER use placeholders like [Candidate Name])`
-      : `\n- Name: not provided (do NOT use [Candidate Name] or any bracket placeholders — say "thanks for joining us" without a name)`;
-
-    const resumeSection = resumeContext
-      ? `\nCandidate Profile:${nameLine}\n- Recent Role: ${resumeContext.recent_role} at ${resumeContext.recent_company}\n- Experience: ${resumeContext.years_experience} years\n- Top Skills: ${(resumeContext.top_skills || []).join(", ")}\n- Background: ${resumeContext.summary}\n\nTailor the question to their specific background and the target role.`
-      : `\nCandidate Profile:${nameLine}`;
-
-    prompt = `You are a real human interviewer having a casual but professional conversation with a candidate for a ${role} role.${resumeSection}
-
-Start the interview naturally — like you would in a real Zoom call or in-person interview. Sound warm, human, and direct.
-
-Rules:
-- ONE concept, easy-to-medium difficulty
-- 1-2 sentences max
-- Sound like a person, not a textbook
-- Do NOT say "As an AI" or "As your interviewer" — just talk naturally
-- NEVER output bracket placeholders like [Candidate Name] — use the real name or skip the name
-- Output ONLY what the interviewer says (the question itself)`;
+function mapLLMError(error) {
+  if (error?.status === 429 || error?.message?.includes("429") || error?.message?.includes("rate limit")) {
+    return { status: 429, error: "AI rate limit reached. Please wait a moment and try again." };
   }
-
-  try {
-    const client = getAI(userApiKey);
-    const response = await client.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: prompt,
-    });
-    const firstName = getFirstName(resumeContext, candidateName);
-    const text = extractResponseText(response);
-    if (!text) throw new Error("Gemini returned an empty response");
-    return stripNamePlaceholders(text, firstName);
-  } catch (error) {
-    console.error("AI Error:", error);
-    throw error;
-  }
+  return { status: 500, error: error?.message || "AI service error." };
 }
 
 function getLangInstruction(language) {
@@ -154,30 +113,31 @@ HARD RULES — breaking any of these is failure:
 - Output ONLY the question — nothing else`;
 }
 
-async function* streamQuestionChunks(role, userApiKey, resumeContext = null, isCodingRound = false, candidateName = null, drillFocus = null, language = "English") {
+async function generateQuestion(role, resumeContext = null, isCodingRound = false, candidateName = null, language = "English") {
+  const prompt = buildQuestionPrompt(role, resumeContext, isCodingRound, candidateName, null, language);
+  const firstName = getFirstName(resumeContext, candidateName);
+  const text = await llmClient.generate(prompt);
+  if (!text) throw new Error("LLM returned an empty response");
+  return stripNamePlaceholders(text, firstName);
+}
+
+async function* streamQuestionChunks(role, resumeContext = null, isCodingRound = false, candidateName = null, drillFocus = null, language = "English") {
   const prompt = buildQuestionPrompt(role, resumeContext, isCodingRound, candidateName, drillFocus, language);
   const firstName = getFirstName(resumeContext, candidateName);
-  const client = getAI(userApiKey);
-  const stream = await client.models.generateContentStream({
-    model: "gemini-1.5-flash",
-    contents: prompt,
-  });
-  for await (const chunk of stream) {
-    const raw = typeof chunk.text === "function" ? chunk.text() : (chunk.text || "");
+  for await (const raw of llmClient.generateStream(prompt)) {
     if (raw) yield stripNamePlaceholders(raw, firstName);
   }
 }
 
 module.exports = {
+  DEFAULT_GROQ_MODEL,
+  getGroqModel,
+  llmClient,
   generateQuestion,
   streamQuestionChunks,
   buildQuestionPrompt,
   getLangInstruction,
-  ai,
-  getAI,
   getFirstName,
   stripNamePlaceholders,
-  extractResponseText,
-  hasUsableApiKey,
-  mapGeminiError,
+  mapLLMError,
 };

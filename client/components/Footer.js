@@ -41,7 +41,6 @@ export default function Footer() {
               <li><Link href="/" style={{ color: "#a09d96", textDecoration: "none" }}>Interview Simulator</Link></li>
               <li><Link href="/mentor" style={{ color: "#a09d96", textDecoration: "none" }}>AI Career Mentor</Link></li>
               <li><Link href="/profile" style={{ color: "#a09d96", textDecoration: "none" }}>Candidate Profile</Link></li>
-              <li><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ color: "#cc785c", textDecoration: "none" }}>Get Gemini API Key →</a></li>
             </ul>
           </div>
 
@@ -65,7 +64,7 @@ export default function Footer() {
             </h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, fontSize: 14 }}>
               <li>Editorial Warm Canvas UI</li>
-              <li>Google Gemini AI Engine</li>
+              <li>Groq AI Engine</li>
               <li>Monaco Code Workspace</li>
               <li>Deepgram Voice Transcription</li>
             </ul>

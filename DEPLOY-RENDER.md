@@ -63,6 +63,7 @@ Keep this string — you will paste it into Render as `MONGO_URI`.
    | Key | Value |
    |-----|--------|
    | `MONGO_URI` | Your Atlas connection string |
+   | `GROQ_API_KEY` | Your Groq API key |
    | `FRONTEND_URL` | `https://ai-interview-platform-nr7v.vercel.app` |
    | `NODE_ENV` | `production` |
 

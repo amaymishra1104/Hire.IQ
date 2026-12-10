@@ -14,8 +14,9 @@ async function runCoachAgent(sessions, targetRole) {
 
     for (const h of session.history || []) {
       const ev = h.evaluation;
-      if (!ev) continue;
-      if (ev.score) { totalScore += ev.score; scoreCount++; }
+      if (!ev || ev.unavailable || typeof ev.score !== "number") continue;
+      totalScore += ev.score;
+      scoreCount++;
       (ev.detected_weaknesses || []).forEach(w => { weaknessCounts[w] = (weaknessCounts[w] || 0) + 1; });
       (ev.detected_strengths || []).forEach(s => { strengthCounts[s] = (strengthCounts[s] || 0) + 1; });
     }

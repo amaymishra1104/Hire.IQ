@@ -14,6 +14,7 @@ const SessionSchema = new mongoose.Schema({
       answer: String,
       difficulty: String, // At what difficulty this question was asked
       evaluation: {
+        unavailable: { type: Boolean, default: false },
         score: Number,
         correctness: String,
         clarity: String,
@@ -22,7 +23,9 @@ const SessionSchema = new mongoose.Schema({
         ideal_answer: String,
         detected_strengths: [String],
         detected_weaknesses: [String],
-        suggested_next_difficulty: String
+        suggested_next_difficulty: String,
+        time_complexity: String,
+        space_complexity: String
       }
     }
   ],

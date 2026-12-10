@@ -2,12 +2,13 @@ const { llmClient, getFirstName, stripNamePlaceholders, getLangInstruction } = r
 
 async function generateFollowUp(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound = false, resumeContext = null, candidateName = null) {
   const firstName = getFirstName(resumeContext, candidateName);
+  const scoreLine = typeof evaluationScore === "number" ? `${evaluationScore}/10` : "unavailable (use neutral tone)";
   const prompt = isCodingRound ? `
 You are a technical interviewer conducting a coding interview for a ${role} position.
 
 Previous Problem: "${previousQuestion}"
 Candidate's Code: "${userAnswer.substring(0, 500)}"
-Score: ${evaluationScore}/10
+Score: ${scoreLine}
 Target Difficulty: ${difficulty}
 
 Generate the NEXT coding problem at ${difficulty} level.
@@ -22,7 +23,7 @@ You are a human interviewer having a real conversation with a candidate for a ${
 What just happened:
 - You asked: "${previousQuestion}"
 - They answered: "${userAnswer}"
-- Their score internally: ${evaluationScore}/10
+- Their score internally: ${scoreLine}
 - Next difficulty target: ${difficulty}
 
 Now respond like a real interviewer would — naturally react to what they said, then ask the next question.
@@ -50,13 +51,14 @@ ${firstName ? `- You may use the candidate's first name (${firstName}) naturally
 
 function buildFollowUpPrompt(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound, firstName, language = "English") {
   const langLine = getLangInstruction(language);
+  const scoreLine = typeof evaluationScore === "number" ? `${evaluationScore}/10` : "unavailable (use neutral tone)";
 
   if (isCodingRound) {
     return `You are a technical interviewer conducting a coding interview for a ${role} position.${langLine}
 
 Previous Problem: "${previousQuestion}"
 Candidate's Code: "${userAnswer.substring(0, 500)}"
-Score: ${evaluationScore}/10
+Score: ${scoreLine}
 Target Difficulty: ${difficulty}
 
 Generate the NEXT coding problem at ${difficulty} level.
@@ -72,7 +74,7 @@ Output ONLY the problem statement with examples. No extra text.`;
 What just happened:
 - You asked: "${previousQuestion}"
 - They said: "${userAnswer.substring(0, 600)}"
-- Internal score: ${evaluationScore}/10
+- Internal score: ${scoreLine}
 - Next difficulty: ${difficulty}
 
 React briefly (1 sentence MAX), then ask the next question. Be a real person — not a cheerleader.

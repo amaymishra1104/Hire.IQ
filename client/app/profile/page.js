@@ -14,7 +14,14 @@ import TopNav from "@/components/TopNav";
 import Footer from "@/components/Footer";
 import ShapeGrid from "@/components/ShapeGrid";
 
-function ScoreChip({ score }) {
+function ScoreChip({ score, unavailable }) {
+  if (unavailable || typeof score !== "number") {
+    return (
+      <span style={{ fontFamily: "var(--font-jetbrains), monospace", fontWeight: 600, fontSize: 12, color: "#8e8b82" }}>
+        Evaluation unavailable
+      </span>
+    );
+  }
   const color = score >= 7 ? "#5db872" : score >= 5 ? "#e8a55a" : "#c64545";
   return (
     <span style={{ fontFamily: "var(--font-jetbrains), monospace", fontWeight: 700, fontSize: 13, color, minWidth: 36, display: "inline-block" }}>
@@ -55,7 +62,7 @@ function ChatTranscript({ session }) {
               <div style={{ backgroundColor: "#faf9f5", border: "1px solid #e6dfd8", borderRadius: 8, padding: "12px 14px", fontSize: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
                   <span style={{ fontSize: 11, color: "#6c6a64", textTransform: "uppercase", fontWeight: 600 }}>Evaluation</span>
-                  <ScoreChip score={entry.evaluation.score} />
+                  <ScoreChip score={entry.evaluation.score} unavailable={entry.evaluation.unavailable} />
                 </div>
                 {entry.evaluation.suggestions && (
                   <p style={{ margin: 0, color: "#3d3d3a", fontStyle: "italic", lineHeight: 1.5 }}>
@@ -74,7 +81,9 @@ function ChatTranscript({ session }) {
 function SessionCard({ session, index, onDelete, getToken }) {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const sessionScores = (session.history || []).map(h => h?.evaluation?.score ?? 0);
+  const sessionScores = (session.history || [])
+    .filter(h => h?.evaluation && !h.evaluation.unavailable && typeof h.evaluation.score === "number")
+    .map(h => h.evaluation.score);
   const sessionAvg = sessionScores.length ? (sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length).toFixed(1) : "—";
 
   const handleDelete = async (e) => {
@@ -190,11 +199,16 @@ export default function ProfilePage() {
     setSessions(prev => prev.filter(s => s.sessionId !== sId));
   };
 
-  const chartData = sessions.map((s, idx) => {
-    const scores = (s.history || []).map(h => h?.evaluation?.score ?? 0);
-    const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : 0;
-    return { name: `S${idx + 1}`, score: parseFloat(avg), role: s.role };
-  });
+  const chartData = sessions
+    .map((s, idx) => {
+      const scores = (s.history || [])
+        .filter(h => h?.evaluation && !h.evaluation.unavailable && typeof h.evaluation.score === "number")
+        .map(h => h.evaluation.score);
+      if (!scores.length) return null;
+      const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+      return { name: `S${idx + 1}`, score: parseFloat(avg), role: s.role };
+    })
+    .filter(Boolean);
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#faf9f5", color: "#141413" }}>

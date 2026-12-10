@@ -23,18 +23,18 @@ function aggregateUserData(sessions) {
     allWeaknesses.push(...(session.globalWeaknesses || []));
     allStrengths.push(...(session.globalStrengths || []));
     for (const entry of session.history || []) {
-      const score = entry?.evaluation?.score;
-      if (typeof score === "number") {
-        allScores.push(score);
-        if (score < 6) {
-          lowScoreMoments.push({
-            role: session.role,
-            question: entry.question,
-            score,
-            suggestions: entry.evaluation?.suggestions || "",
-            difficulty: entry.difficulty,
-          });
-        }
+      const ev = entry?.evaluation;
+      if (!ev || ev.unavailable || typeof ev.score !== "number") continue;
+      const score = ev.score;
+      allScores.push(score);
+      if (score < 6) {
+        lowScoreMoments.push({
+          role: session.role,
+          question: entry.question,
+          score,
+          suggestions: ev.suggestions || "",
+          difficulty: entry.difficulty,
+        });
       }
     }
   }

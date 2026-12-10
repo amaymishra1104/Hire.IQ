@@ -72,44 +72,55 @@ function ChatMessage({ msg, isLast, streaming }) {
         }
 
         {/* Evaluation box */}
-        {ev && (
-          <div style={{ marginTop: 14, paddingTop: 14, borderTop: isAi ? "1px solid #252320" : "1px solid #e6dfd8" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <span style={{ fontSize: 11, color: isAi ? "#a09d96" : "#6c6a64", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>
-                Neural Score
-              </span>
-              <span style={{ fontSize: 16, fontWeight: 700, fontFamily: "var(--font-jetbrains), monospace", color: ev.score >= 7 ? "#5db872" : ev.score >= 5 ? "#e8a55a" : "#c64545" }}>
-                {ev.score}<span style={{ fontSize: 12, opacity: 0.5 }}>/10</span>
-              </span>
-            </div>
-            <div style={{ width: "100%", height: 4, backgroundColor: isAi ? "#252320" : "#e6dfd8", borderRadius: 99, marginBottom: 10 }}>
-              <div style={{ width: `${ev.score * 10}%`, height: "100%", backgroundColor: ev.score >= 7 ? "#5db872" : ev.score >= 5 ? "#e8a55a" : "#c64545", borderRadius: 99 }} />
-            </div>
-            {ev.time_complexity && (
-              <div style={{ display: "flex", gap: 12, marginBottom: 8, fontFamily: "var(--font-jetbrains), monospace", fontSize: 11, color: isAi ? "#a09d96" : "#6c6a64" }}>
-                <span>Time: {ev.time_complexity}</span>
-                <span>Space: {ev.space_complexity}</span>
-              </div>
-            )}
-            {ev.suggestions && (
-              <p style={{ margin: "0 0 10px", fontSize: 12, color: isAi ? "#a09d96" : "#6c6a64", fontStyle: "italic" }}>
-                💡 {ev.suggestions}
-              </p>
-            )}
-            {ev.ideal_answer && (
-              <>
-                <button onClick={() => setShowIdeal(p => !p)} style={{ fontSize: 11, color: isAi ? "#faf9f5" : "#141413", backgroundColor: isAi ? "#252320" : "#faf9f5", border: isAi ? "1px solid rgba(255,255,255,0.12)" : "1px solid #e6dfd8", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 500 }}>
-                  {showIdeal ? "Hide Ideal Answer" : "Show Ideal Answer"}
-                </button>
-                {showIdeal && (
-                  <div style={{ marginTop: 10, padding: "12px 14px", backgroundColor: isAi ? "#1f1e1b" : "#faf9f5", border: isAi ? "1px solid #252320" : "1px solid #e6dfd8", borderRadius: 8, fontSize: 13, color: isAi ? "#faf9f5" : "#3d3d3a", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
-                    {ev.ideal_answer}
-                  </div>
+        {ev && (() => {
+          const isUnavailable = ev.unavailable || typeof ev.score !== "number";
+          return (
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: isAi ? "1px solid #252320" : "1px solid #e6dfd8" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ fontSize: 11, color: isAi ? "#a09d96" : "#6c6a64", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>
+                  Evaluation Score
+                </span>
+                {isUnavailable ? (
+                  <span style={{ fontSize: 12, fontWeight: 600, fontFamily: "var(--font-jetbrains), monospace", color: "#8e8b82" }}>
+                    Evaluation unavailable
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 16, fontWeight: 700, fontFamily: "var(--font-jetbrains), monospace", color: ev.score >= 7 ? "#5db872" : ev.score >= 5 ? "#e8a55a" : "#c64545" }}>
+                    {ev.score}<span style={{ fontSize: 12, opacity: 0.5 }}>/10</span>
+                  </span>
                 )}
-              </>
-            )}
-          </div>
-        )}
+              </div>
+              {!isUnavailable && (
+                <div style={{ width: "100%", height: 4, backgroundColor: isAi ? "#252320" : "#e6dfd8", borderRadius: 99, marginBottom: 10 }}>
+                  <div style={{ width: `${ev.score * 10}%`, height: "100%", backgroundColor: ev.score >= 7 ? "#5db872" : ev.score >= 5 ? "#e8a55a" : "#c64545", borderRadius: 99 }} />
+                </div>
+              )}
+              {ev.time_complexity && (
+                <div style={{ display: "flex", gap: 12, marginBottom: 8, fontFamily: "var(--font-jetbrains), monospace", fontSize: 11, color: isAi ? "#a09d96" : "#6c6a64" }}>
+                  <span>Time: {ev.time_complexity}</span>
+                  <span>Space: {ev.space_complexity}</span>
+                </div>
+              )}
+              {ev.suggestions && (
+                <p style={{ margin: "0 0 10px", fontSize: 12, color: isAi ? "#a09d96" : "#6c6a64", fontStyle: "italic" }}>
+                  💡 {ev.suggestions}
+                </p>
+              )}
+              {ev.ideal_answer && (
+                <>
+                  <button onClick={() => setShowIdeal(p => !p)} style={{ fontSize: 11, color: isAi ? "#faf9f5" : "#141413", backgroundColor: isAi ? "#252320" : "#faf9f5", border: isAi ? "1px solid rgba(255,255,255,0.12)" : "1px solid #e6dfd8", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontWeight: 500 }}>
+                    {showIdeal ? "Hide Ideal Answer" : "Show Ideal Answer"}
+                  </button>
+                  {showIdeal && (
+                    <div style={{ marginTop: 10, padding: "12px 14px", backgroundColor: isAi ? "#1f1e1b" : "#faf9f5", border: isAi ? "1px solid #252320" : "1px solid #e6dfd8", borderRadius: 8, fontSize: 13, color: isAi ? "#faf9f5" : "#3d3d3a", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                      {ev.ideal_answer}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </motion.div>
   );
@@ -324,7 +335,7 @@ export default function Page() {
             isCodingRound,
             candidateName: candidateName || "Candidate",
             resumeContext: candidateResume || undefined,
-            evaluationScore: evaluation?.score ?? 5,
+            evaluationScore: evaluation?.unavailable ? null : evaluation?.score ?? 5,
             nextDifficulty: sessionSummary?.currentDifficulty || difficulty,
           },
           getToken,
@@ -619,7 +630,11 @@ export default function Page() {
                   <div key={idx} style={{ backgroundColor: "#faf9f5", border: "1px solid #e6dfd8", borderRadius: 10, padding: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: "#6c6a64" }}>Question {idx + 1}</span>
-                      <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "var(--font-jetbrains), monospace", color: "#cc785c" }}>Score: {item.evaluation?.score ?? "—"}/10</span>
+                      {item.evaluation?.unavailable || typeof item.evaluation?.score !== "number" ? (
+                        <span style={{ fontSize: 13, fontWeight: 600, fontFamily: "var(--font-jetbrains), monospace", color: "#8e8b82" }}>Evaluation unavailable</span>
+                      ) : (
+                        <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "var(--font-jetbrains), monospace", color: "#cc785c" }}>Score: {item.evaluation.score}/10</span>
+                      )}
                     </div>
                     <p style={{ fontWeight: 600, fontSize: 14, margin: "0 0 8px" }}>{item.question}</p>
                     <p style={{ fontSize: 13, color: "#6c6a64", margin: "0 0 12px", whiteSpace: "pre-wrap" }}>Your Answer: {item.answer}</p>

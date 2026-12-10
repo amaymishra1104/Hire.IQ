@@ -1,5 +1,14 @@
 const { llmClient, getFirstName, stripNamePlaceholders, getLangInstruction } = require("./llm");
 
+function getFollowUpGuidance(evaluationScore) {
+  if (typeof evaluationScore !== "number" || !Number.isFinite(evaluationScore)) {
+    return "neutral";
+  }
+  if (evaluationScore >= 7) return "deepen";
+  if (evaluationScore >= 4) return "transition";
+  return "simplify";
+}
+
 async function generateFollowUp(role, previousQuestion, userAnswer, evaluationScore, difficulty, isCodingRound = false, resumeContext = null, candidateName = null) {
   const firstName = getFirstName(resumeContext, candidateName);
   const scoreLine = typeof evaluationScore === "number" ? `${evaluationScore}/10` : "unavailable (use neutral tone)";
@@ -97,4 +106,9 @@ async function* streamFollowUpChunks(role, previousQuestion, userAnswer, evaluat
   }
 }
 
-module.exports = { generateFollowUp, streamFollowUpChunks };
+module.exports = {
+  generateFollowUp,
+  streamFollowUpChunks,
+  buildFollowUpPrompt,
+  getFollowUpGuidance,
+};

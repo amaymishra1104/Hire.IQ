@@ -102,7 +102,6 @@ export default function MentorPage() {
 
   if (!isSignedIn || !userId) {
     toast.error("Please sign in first.");
-    console.log("User:", user);
     return;
   }
 

@@ -2,9 +2,6 @@ const mongoose = require("mongoose");
 
 const connectDB = async () => {
   const uri = process.env.MONGO_URI;
- console.log("URI type:", typeof uri);
- console.log("URI starts:", JSON.stringify(uri.slice(0, 25)));
- console.log("Full URI:", JSON.stringify(uri));
 
   if (!uri) {
     console.error("❌ MONGO_URI is missing. Add it in Render → Environment.");

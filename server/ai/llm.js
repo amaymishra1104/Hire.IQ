@@ -19,15 +19,42 @@ function getGroqClient() {
   return cachedGroqClient;
 }
 
+function supportsJsonMode(model) {
+  return !/deepseek-r1|reasoning/i.test(String(model || ""));
+}
+
 const llmClient = {
   async generate(prompt, options = {}) {
     const client = options.client || getGroqClient();
     const model = options.model || getGroqModel();
-    const chatCompletion = await client.chat.completions.create({
+    const params = {
       messages: [{ role: "user", content: prompt }],
       model,
-    });
-    return (chatCompletion.choices[0]?.message?.content || "").trim();
+    };
+    if (typeof options.maxTokens === "number" && options.maxTokens > 0) {
+      params.max_tokens = options.maxTokens;
+    }
+    if (options.jsonMode && supportsJsonMode(model)) {
+      params.response_format = { type: "json_object" };
+    }
+
+    try {
+      const chatCompletion = await client.chat.completions.create(params);
+      return (chatCompletion.choices[0]?.message?.content || "").trim();
+    } catch (err) {
+      const isJsonModeRejection =
+        Boolean(params.response_format) &&
+        (err?.status === 400 ||
+          err?.status === 422 ||
+          /response_format|json_object|json_validate|not supported/i.test(err?.message || ""));
+      if (isJsonModeRejection) {
+        const retryParams = { ...params };
+        delete retryParams.response_format;
+        const chatCompletion = await client.chat.completions.create(retryParams);
+        return (chatCompletion.choices[0]?.message?.content || "").trim();
+      }
+      throw err;
+    }
   },
 
   async *generateStream(prompt, options = {}) {
@@ -132,6 +159,7 @@ async function* streamQuestionChunks(role, resumeContext = null, isCodingRound =
 module.exports = {
   DEFAULT_GROQ_MODEL,
   getGroqModel,
+  supportsJsonMode,
   llmClient,
   generateQuestion,
   streamQuestionChunks,

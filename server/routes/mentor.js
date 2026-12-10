@@ -42,13 +42,22 @@ router.post("/generate", llmLimiter, async (req, res) => {
     }
 
     const role = targetRole?.trim() || stats.roles[0] || "Software Engineer";
-    const analysis = await generateCareerPlan(stats, role);
+    let analysis;
+    try {
+      analysis = await generateCareerPlan(stats, role);
+    } catch (aiError) {
+      console.error("Mentor generate AI failure:", aiError?.message || aiError);
+      return res.status(502).json({
+        error: "The AI could not generate a plan right now. Please try again.",
+      });
+    }
+
     const roadmap = await mentorService.saveRoadmap(userId, role, stats, analysis);
 
     res.json({ stats, roadmap, analysis });
   } catch (error) {
     console.error("Mentor generate error:", error);
-    res.status(500).json({ error: error.message || "Failed to generate career plan" });
+    res.status(500).json({ error: "Failed to generate career plan." });
   }
 });
 

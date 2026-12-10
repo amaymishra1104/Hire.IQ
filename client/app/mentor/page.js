@@ -123,8 +123,10 @@ export default function MentorPage() {
     toast.success("AI Growth Roadmap generated!");
   } catch (e) {
     console.error(e);
-    setError(e.response?.data?.error || "Failed to generate roadmap.");
-    toast.error(e.response?.data?.error || "Roadmap generation failed.");
+    const fallbackMsg = "The AI could not generate a plan right now. Please try again.";
+    const message = e.response?.data?.error || fallbackMsg;
+    setError(message);
+    toast.error(message);
   } finally {
     setGenerating(false);
   }
@@ -186,6 +188,25 @@ export default function MentorPage() {
             )}
           </div>
         </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "12px 16px",
+            marginBottom: 24,
+            borderRadius: 10,
+            border: "1px solid rgba(198, 69, 69, 0.35)",
+            backgroundColor: "rgba(198, 69, 69, 0.08)",
+            color: "#c64545",
+            fontSize: 14,
+          }}>
+            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
 
         {/* Content Section */}
         {loading ? (

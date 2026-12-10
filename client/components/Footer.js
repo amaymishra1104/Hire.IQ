@@ -41,7 +41,7 @@ export default function Footer() {
             GitHub repository
           </a>
           <a
-            href="https://www.linkedin.com"
+            href="https://www.linkedin.com/in/amay-mishra-419766331"
             target="_blank"
             rel="noreferrer"
             style={{

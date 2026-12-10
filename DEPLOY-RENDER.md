@@ -1,83 +1,58 @@
 # Render Backend Deployment Guide
 
-Deploy the Express API so your Vercel frontend can call it in production.
-
-**Live frontend:** https://ai-interview-platform-nr7v.vercel.app  
-**GitHub repo:** https://github.com/sakshigupta372/ai-interview-platform
-
----
-
-## Overview
+Deploy the Express API (`server/`) on Render so your Vercel frontend (`client/`) can call it in production.
 
 ```
-Vercel (frontend)  →  Render (backend)  →  MongoDB Atlas (database)
+Vercel (Next.js client)  →  Render (Express API)  →  Groq API + MongoDB Atlas
 ```
 
-You need **MongoDB Atlas** first — Render cannot use MongoDB on your PC.
+---
+
+## Part 1 — MongoDB Atlas
+
+1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com) and create a free **M0** cluster.
+2. Create a database user and save the password.
+3. Under **Network Access**, allow access from Render (`0.0.0.0/0`).
+4. Copy the connection string and append your database name (e.g. `hireiq`) as `MONGO_URI`.
 
 ---
 
-## Part 1 — MongoDB Atlas (free, ~5 min)
+## Part 2 — Deploy on Render
 
-1. Go to [cloud.mongodb.com](https://cloud.mongodb.com) and sign up / log in.
-2. **Create** → **Deployment** → **MONGODB Atlas** → **Create**.
-3. Choose **M0 FREE** → pick a cloud region near you → **Create Deployment**.
-4. **Create database user:**
-   - Username: e.g. `Hireadmin`
-   - Password: generate a strong password → **save it**
-5. **Network Access** → **Add IP Address** → **Allow Access from Anywhere** (`0.0.0.0/0`)  
-   (Required so Render can connect.)
-6. **Database** → **Connect** → **Drivers** → copy the connection string:
-   ```
-   mongodb+srv://Hireadmin:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
-   ```
-7. Replace `<password>` with your real password.
-8. Add a database name at the end:
-   ```
-   mongodb+srv://Hireadmin:YOUR_PASSWORD@cluster0.xxxxx.mongodb.net/ai-interview-platform?retryWrites=true&w=majority
-   ```
-
-Keep this string — you will paste it into Render as `MONGO_URI`.
-
----
-
-## Part 2 — Deploy on Render (~5 min)
-
-1. Go to [dashboard.render.com](https://dashboard.render.com) and sign up (use **GitHub** login).
-2. Click **New +** → **Web Service**.
-3. Connect GitHub → select **`sakshigupta372/ai-interview-platform`**.
-4. Configure:
+1. Go to [dashboard.render.com](https://dashboard.render.com) → **New +** → **Web Service** (or Blueprint using `render.yaml`).
+2. Configure:
 
    | Setting | Value |
    |---------|--------|
-   | **Name** | `ai-interview-platform-api` |
-   | **Branch** | `main` |
    | **Root Directory** | `server` |
    | **Runtime** | Node |
    | **Build Command** | `npm install` |
    | **Start Command** | `npm start` |
-   | **Instance Type** | Free |
+   | **Health Check Path** | `/health` |
 
-5. **Environment Variables**:
+3. Set **Environment Variables** in Render:
 
    | Key | Value |
    |-----|--------|
-   | `MONGO_URI` | Your Atlas connection string |
-   | `GROQ_API_KEY` | Your Groq API key |
-   | `FRONTEND_URL` | `https://ai-interview-platform-nr7v.vercel.app` |
    | `NODE_ENV` | `production` |
+   | `MONGO_URI` | Your MongoDB Atlas connection string |
+   | `GROQ_API_KEY` | Your Groq API key |
+   | `GROQ_MODEL` | Optional; defaults to `openai/gpt-oss-20b` |
+   | `CLERK_PUBLISHABLE_KEY` | Your Clerk publishable key (`pk_...`) |
+   | `CLERK_SECRET_KEY` | Your Clerk secret key (`sk_...`) |
+   | `CLIENT_ORIGIN` | Your Vercel frontend origin (comma-separated if multiple, e.g. `https://hire-iq-opal.vercel.app`) |
 
-6. Click **Create Web Service** → wait until **Live**.
-7. Test your URL in browser — should show: `AI Interview Platform API + MongoDB Running...`
+4. Deploy and verify `GET https://YOUR-SERVICE.onrender.com/health` returns `{"ok":true,"status":"ok","environment":"production"}`.
 
 ---
 
 ## Part 3 — Connect Vercel to Render
 
-1. [Vercel Dashboard](https://vercel.com/dashboard) → **ai-interview-platform-nr7v**
-2. **Settings** → **Environment Variables**
-3. Set `NEXT_PUBLIC_API_URL` = `https://YOUR-SERVICE.onrender.com`
-4. **Redeploy** the frontend
+1. In your Vercel project → **Settings** → **Environment Variables**:
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+   - `CLERK_SECRET_KEY`
+   - `NEXT_PUBLIC_API_URL` = `https://YOUR-SERVICE.onrender.com`
+2. Redeploy the frontend.
 
 ---
 
@@ -85,7 +60,8 @@ Keep this string — you will paste it into Render as `MONGO_URI`.
 
 | Problem | Fix |
 |---------|-----|
-| Deploy failed | Render **Logs** — check `MONGO_URI`, Root Directory = `server` |
-| MongoDB error | Atlas password, IP `0.0.0.0/0`, database name in URI |
-| CORS error | `FRONTEND_URL` on Render = exact Vercel URL |
-| Slow first request | Render free tier sleeps ~15 min — wait 30–60s |
+| Startup fails immediately | Check Render logs for missing `GROQ_API_KEY`, `CLERK_SECRET_KEY`, or `CLERK_PUBLISHABLE_KEY` |
+| MongoDB connection error | Verify `MONGO_URI` password, database name, and Atlas IP allowlist (`0.0.0.0/0`) |
+| CORS error in browser | Ensure `CLIENT_ORIGIN` on Render matches the exact Vercel origin (no trailing slash) |
+| `401 Unauthorized` | Ensure `CLERK_SECRET_KEY` and `CLERK_PUBLISHABLE_KEY` on Render belong to the same Clerk application as Vercel |
+| Slow first request | Render free tier sleeps when idle — wait 30–60s for cold start |

@@ -1,204 +1,159 @@
-# Hire.IQ - AI Interview Copilot — by Amay Mishra
+# Hire.IQ — AI Interview Copilot
 
-> **Live Demo → [Hire-IQ-opal.vercel.app](https://hire-iq-opal.vercel.app/)**
-> **GitHub → [amaymishra1104/Hire.IQ](https://github.com/amaymishra1104/Hire.IQ.git)**
+> **Live Demo:** [hire-iq-opal.vercel.app](https://hire-iq-opal.vercel.app/)
 
-
-
----
-
-## What is this?
-
-Hire.IQ is an AI interview simulation engine powered by Groq (`openai/gpt-oss-20b` by default). It runs a streaming pipeline to generate adaptive questions, evaluate your answers in real time, and build a profile of your strengths and weaknesses — across 5 progressively calibrated questions.
-
-Users sign in with Clerk, drag-and-drop their resume for personalized questions, and choose between voice answers, text answers, or a full coding round with an interactive code execution environment.
-
----
-
-## Key Features
-
-### 🎨 Premium Editorial Cream Design System
-- Custom HSL typography and warm editorial palette (`#faf9f5` canvas, `#141413` text, `#cc785c` warm coral accents)
-- Glassmorphic navigation and subtle background geometry
-- Dynamic typewriter effect for streaming AI interviewer responses
-- Smooth window scroll position resetting on view navigation
-
-### 🧠 Multi-Agent AI Pipeline (SSE Streaming)
-- **Agent 1 — Question Generator:** Streams role-specific opening questions (`/interview/stream-start`), tailored to candidate resume context
-- **Agent 2 — Answer Evaluator:** Scores answers (0–10) with time & space complexity metrics, strengths, weaknesses, and ideal answers (`/interview/evaluate`)
-- **Agent 3 — Follow-up Streamer:** Dynamically streams follow-up questions adapted to score and target difficulty (`/interview/stream-next`)
-
-### 📄 Resume Drag & Drop Upload
-- Drag-and-drop upload for **PDF, TXT, MD, DOC, DOCX** resumes directly on setup screen
-- Client-side text stream parser extracts project history, tech stack, and experience without server storage
-- Live word count counter and editable context preview box
-
-### 💻 Code Editor with Live Execution ("Run Code")
-- Embedded **Monaco Editor** (VS Code engine)
-- Language picker supporting **JavaScript, Python, Java, C++, TypeScript, Go, Rust, C#**
-- Integrated **Run Code** executor powered by Piston (free, instant execution, zero keys required)
-- Dedicated terminal output drawer displaying execution output, runtime errors, and execution status
-
-### 🎙️ 2-Way Voice & Live STT Mode
-- Real-time Speech-to-Text (STT) powered by **Deepgram**
-- Multi-engine Text-to-Speech (TTS) with support for **ElevenLabs** realistic voices or fallback Web Speech API
-- Persona-aware voice toggling and mute options
-
-### 🏢 Company & Persona Targeting
-- Target company styles: **Google, Amazon, Stripe, Netflix, Meta** or Agnostic
-- Interviewer tone: **Harsh Tech Lead, Friendly HR, Chaotic Startup Founder**
-- Round categories: **Technical, HR & Culture, System Design, Coding Round**
-
-### 📊 Score Progress & Career Mentor
-- Detailed session scorecards with question-by-question scoring and breakdown
-- Career Mentor page featuring weakness pattern analysis, weekly roadmaps, and recommended projects
-- Profile page listing session history and user performance statistics
+Hire.IQ is a full-stack AI technical and behavioral interview simulator built with Next.js, Express, MongoDB, Clerk, and Groq (`openai/gpt-oss-20b` via `groq-sdk`). Authenticated candidates can configure target roles, company styles, interviewer personas, and optional client-parsed resume context, then complete 5-question adaptive interviews with Server-Sent Events (SSE) streaming, rubric-based `0–10` answer evaluation, a Monaco code workspace executed via Piston, and optional voice input/output via Deepgram and ElevenLabs or Web Speech API.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Layer | Technology (from `package.json`) |
 |---|---|
-| Frontend | Next.js 16 (App Router, Turbopack) |
-| Styling | Custom Editorial Design System (Vanilla CSS) |
-| Auth | Clerk (`@clerk/nextjs`) |
-| AI Engine | Groq (`groq-sdk`, default `openai/gpt-oss-20b`) |
-| Code Editor | Monaco Editor (`@monaco-editor/react`) |
-| Code Execution | Piston API (`emkc.org`) |
-| PDF & Resume | Client-side Text Stream Reader |
-| Backend | Node.js + Express.js |
-| Database | MongoDB (Mongoose) |
-| Animations | Framer Motion |
-| Voice & STT | Deepgram STT + ElevenLabs / Web Speech API |
-| Deployment | Vercel (frontend) + Render (backend) + MongoDB Atlas |
+| Frontend | Next.js `16.2.1` (App Router), React `19.2.4`, Framer Motion `12.38.0`, Recharts `3.9.0`, jsPDF `4.2.1` |
+| Frontend Auth | Clerk (`@clerk/nextjs` `^7.0.7`) |
+| Code Editor & Runner | Monaco Editor (`@monaco-editor/react` `^4.7.0`) + Piston API (`emkc.org`) |
+| Voice Input / Output | Deepgram WebSocket STT (`nova-2`, optional browser session key) + ElevenLabs TTS (`eleven_multilingual_v2`, optional browser session key) / Browser `speechSynthesis` fallback |
+| Backend | Node.js (>=18), Express `^5.2.1`, `express-rate-limit` `^8.7.5`, `cors` `^2.8.6` |
+| Backend Auth | Clerk (`@clerk/express` `^2.1.106`) |
+| LLM Engine | Groq (`groq-sdk` `^1.6.0`, default model `openai/gpt-oss-20b`, configurable via `GROQ_MODEL`) |
+| Database | MongoDB via Mongoose `^9.3.3` |
+| Deployment | Vercel (`client`) + Render (`server`) + MongoDB Atlas |
 
 ---
 
 ## Architecture
 
-```
-User Browser
-  ↓  Clerk Auth Gate
-  ↓  Resume Upload (Client-side PDF/TXT Parser)
-Vercel → Next.js Frontend
-  ↓  HTTP / SSE Streaming Requests
-Render → Express Backend
-  ├── POST /interview/stream-start → SSE Question Stream (Agent 1)
-  ├── POST /interview/evaluate     → Neural Scoring (Agent 2)
-  ├── POST /interview/stream-next  → SSE Adaptive Follow-up (Agent 3)
-  └── GET  /interview/user/:id     → Fetch Session History
-  ↓
-MongoDB Atlas → Sessions Collection
+```mermaid
+flowchart LR
+    Browser["Next.js Client (Vercel)<br/>Clerk Session + Monaco + Voice"]
+    Express["Express API (Render)<br/>CORS + clerkMiddleware + Rate Limiter"]
+    Clerk["Clerk Auth<br/>JWT Verification"]
+    Groq["Groq API<br/>openai/gpt-oss-20b"]
+    Mongo["MongoDB Atlas<br/>Sessions & Roadmaps"]
+
+    Browser -->|"Authorization: Bearer &lt;token&gt;<br/>HTTP + SSE (POST)"| Express
+    Express -->|"Verify session token<br/>derive req.auth.userId"| Clerk
+    Express -->|"Stream & JSON completions"| Groq
+    Express -->|"Scoped by verified userId"| Mongo
 ```
 
 ---
 
-## Pages
+## Interview Pipeline & Streaming Endpoints
 
-| Route | Description |
-|---|---|
-| `/` | Main interview simulator — hero, setup, live interview room with code runner, scorecard |
-| `/profile` | Full user practice history and session stats |
-| `/mentor` | AI Career Coach — weakness breakdown, learning roadmaps, project ideas |
+Sessions run up to `5` questions (`MAX_QUESTIONS = 5`) across `Technical`, `HR & Culture`, `System Design`, and `Coding Round` modes.
+
+| Endpoint | Transport | Purpose |
+|---|---|---|
+| `POST /interview/stream-start` | SSE (`text/event-stream`) | Creates a session owned by the verified user and streams the opening question chunks (`session`, `chunk`, `done`, `error` events). |
+| `POST /interview/evaluate` | JSON | Evaluates an answer on the `0–10` rubric, stores the turn in `session.history`, updates `currentDifficulty` (`Easy` / `Medium` / `Hard`), and marks the session `completed` at 5 answers. |
+| `POST /interview/stream-next` | SSE (`text/event-stream`) | Streams the adaptive follow-up question (or next coding problem) calibrated to the previous evaluation score and `nextDifficulty`, then updates `currentQuestion`. |
+| `POST /interview/answer` | JSON | Combined evaluation + non-streaming follow-up endpoint; the client uses this for evaluation persistence alongside `/interview/stream-next` for streaming the follow-up prompt. |
+
+Additional authenticated endpoints:
+- `GET /interview/session/:id` and `DELETE /interview/session/:id` — fetch or delete a session owned by the caller
+- `GET /interview/user/:clerkId` — fetch all sessions for the authenticated user
+- `GET /mentor/:clerkId` and `POST /mentor/generate` — aggregate user stats and generate/cache a 4-week study roadmap
+- `POST /coach/analyze/:clerkId` — synthesize recurring weaknesses into a targeted drill plan
+- `POST /resume/parse` — extract structured context from an uploaded PDF in memory (`multer` + `pdf-parse`, no disk/DB file storage)
+- `GET /health` — unauthenticated health check
 
 ---
 
-## Running Locally
+## Scoring & Evaluation Reliability
 
-### Prerequisites
-- Node.js 18+
-- A [Groq API key](https://console.groq.com/keys)
-- A free [Clerk account](https://clerk.com)
-- MongoDB Atlas connection string (or local `mongod`)
+Answers are evaluated by the Groq LLM against an explicit `0–10` rubric in `server/ai/evaluate.js`:
 
-### Backend
-```bash
-cd server
-npm install
-```
+- **0–2:** Missing, off-topic, or fundamentally incorrect
+- **3–4:** Surface-level or fragmented; misses core concepts or has major bugs
+- **5–6:** Partially correct; covers basics but lacks depth, clarity, or edge cases
+- **7–8:** Genuinely good; accurate, well-structured, solid trade-off/complexity awareness (`7` means genuinely good, not just adequate)
+- **9–10:** Exceptional; thorough, precise, insightful, handles edge cases cleanly
 
-Create `server/.env`:
-```env
-MONGO_URI=mongodb://localhost:27017/ai-interview-copilot
-PORT=5000
-FRONTEND_URL=http://localhost:3000
-GROQ_API_KEY=gsk_...
-GROQ_MODEL=openai/gpt-oss-20b
-```
-
-Start the backend server:
-```bash
-node index.js
-# → Server running on port 5000
-# → MongoDB Successfully Connected!
-```
-
-### Frontend
-```bash
-cd client
-npm install
-```
-
-Create `client/.env.local`:
-```env
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_API_URL=http://localhost:5000
-```
-
-Start the Next.js dev server:
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000)
+**Validation & parse-failure handling:**
+- Parsed `score` must be a finite number and is clamped to `0–10`.
+- Required fields (`correctness`, `clarity`, `confidence`, `suggestions`, `ideal_answer`, `detected_strengths`, `detected_weaknesses`, and `suggested_next_difficulty` in `Easy | Medium | Hard`) are validated before saving.
+- On JSON parse or schema validation failure, `evaluateAnswer` retries **once**. If the retry also fails, it returns `{ unavailable: true, score: null }` instead of storing a fallback numeric score.
+- Unavailable evaluations render as `"Evaluation unavailable"` in the live chat, session scorecard, and profile transcript, and are excluded from session averages, mentor stats, and charts.
 
 ---
 
 ## Environment Variables
 
-### Frontend (`client/.env.local`)
-```env
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=   # Clerk publishable key
-CLERK_SECRET_KEY=                    # Clerk secret key
-NEXT_PUBLIC_API_URL=                 # Backend URL (e.g. http://localhost:5000)
+### Server (`server/.env`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `GROQ_API_KEY` | Yes | Groq API key; server fails fast at startup if missing |
+| `GROQ_MODEL` | No | Groq model ID (defaults to `openai/gpt-oss-20b`) |
+| `CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key for `@clerk/express` |
+| `CLERK_SECRET_KEY` | Yes | Clerk secret key for JWT verification |
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `CLIENT_ORIGIN` | Prod | Comma-separated allowed browser origins for CORS (defaults to `http://localhost:3000` outside production) |
+| `PORT` | No | Express port (defaults to `5000`) |
+
+### Client (`client/.env.local`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key for `@clerk/nextjs` |
+| `CLERK_SECRET_KEY` | Yes | Clerk secret key for Next.js middleware |
+| `NEXT_PUBLIC_API_URL` | Yes | Backend API base URL (e.g. `http://localhost:5000`) |
+
+Optional in-browser voice keys (`Deepgram` STT and `ElevenLabs` TTS) are stored only in `sessionStorage` when entered by the user; if omitted, browser `speechSynthesis` is used for TTS.
+
+---
+
+## Local Setup
+
+```bash
+# 1. Server
+cd server
+npm install
+cp .env.example .env   # fill in GROQ_API_KEY, CLERK_*, MONGO_URI
+npm start              # runs on http://localhost:5000
+
+# 2. Client (new terminal)
+cd client
+npm install
+cp .env.example .env.local   # fill in NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, NEXT_PUBLIC_API_URL
+npm run dev                  # runs on http://localhost:3000
 ```
 
-### Backend (`server/.env`)
-```env
-MONGO_URI=       # MongoDB Atlas connection string
-PORT=5000
-FRONTEND_URL=    # Allowed CORS frontend origin (e.g. http://localhost:3000)
+Run checks locally:
+```bash
+cd server && npm run lint && npm test
+cd client && npm run lint && npm run build
 ```
 
 ---
 
-## Deployment
+## Deployment (Vercel + Render)
 
-| Service | Purpose | Cost |
-|---|---|---|
-| [Vercel](https://vercel.com) | Frontend hosting | Free |
-| [Render](https://render.com) | Backend hosting | Free |
-| [MongoDB Atlas](https://cloud.mongodb.com) | Cloud database | Free |
-| [Clerk](https://clerk.com) | Authentication | Free (10k MAU) |
+- **Frontend (Vercel):** Set **Root Directory** to `client` and configure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `NEXT_PUBLIC_API_URL` (pointing to your Render API URL).
+- **Backend (Render):** Use [render.yaml](render.yaml) (Root Directory `server`, `npm install`, `npm start`) and set `MONGO_URI`, `GROQ_API_KEY`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLIENT_ORIGIN` (your exact Vercel origin). See [DEPLOY-RENDER.md](DEPLOY-RENDER.md) for step-by-step instructions.
 
-### Vercel Setup
-1. Import repository → set **Root Directory** to `client`
-2. Configure environment variables:
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-   - `CLERK_SECRET_KEY`
-   - `NEXT_PUBLIC_API_URL` → your Render backend URL
-3. Deploy!
+---
 
-### Render Setup
-1. New Web Service → connect repo → set **Root Directory** to `server`
-2. Build command: `npm install`
-3. Start command: `node index.js`
-4. Set environment variables (`MONGO_URI`, `PORT=5000`, `FRONTEND_URL`)
+## Security
+
+- **Token verification:** Every route except `GET /health` and `GET /` requires a verified Clerk session token via `@clerk/express` (`clerkMiddleware()` + `requireApiAuth`), returning `401 Unauthorized` when missing or invalid.
+- **Ownership enforcement:** User identity is derived exclusively from the verified token (`req.auth` / `getAuth(req)`), ignoring any `clerkId` passed in request bodies. Session (`/session/:id`, `/answer`, `/evaluate`, `/stream-next`), history (`/interview/user/:clerkId`), mentor (`/mentor/:clerkId`), and coach (`/coach/analyze/:clerkId`) routes return `403 Forbidden` if the resource belongs to another user.
+- **CORS:** Restricted to origins listed in `CLIENT_ORIGIN` (comma-separated).
+- **Rate limiting & payload limits:** LLM-backed routes use `express-rate-limit` (60 requests per 15-minute window); JSON request bodies are capped at `100kb`, PDF uploads at `5MB`, and input lengths (`role`, `answer`, `resumeContext`, `candidateName`, `targetRole`) are validated server-side.
+
+---
+
+## Limitations
+
+- **Free-tier cold starts:** Render's free web service spins down when idle, causing 30–60 second cold starts on the first API request.
+- **Public Piston API:** Code execution relies on the public `emkc.org` Piston endpoint, which is subject to upstream availability and rate limits.
+- **Heuristic LLM scoring:** Scores and ideal answers are generated by an LLM (`openai/gpt-oss-20b`) and should be treated as practice feedback rather than deterministic grading.
+- **No persistent resume storage:** Resume text is extracted client-side (or parsed in memory via `/resume/parse`) and included in session prompts, not stored as a separate resume record in MongoDB.
 
 ---
 
 ## License
 
-MIT — built with ❤️ by [@amaymishra1104](https://github.com/amaymishra1104)
+[MIT](LICENSE)
